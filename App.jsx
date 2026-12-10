@@ -1,19 +1,1030 @@
-import React,{useEffect,useMemo,useState}from'react';import{supabase,configured}from'./supabase';
-const today=new Date().toISOString().slice(0,10),cash=n=>new Intl.NumberFormat('en-GH',{style:'currency',currency:'GHS'}).format(Number(n||0));
-export default function App(){const[session,S]=useState(null),[profile,P]=useState(null),[email,E]=useState(''),[password,W]=useState(''),[tab,T]=useState('Dashboard'),[branches,B]=useState([]),[rows,R]=useState([]),[msg,M]=useState(''),[busy,Q]=useState(false);
-const[branch,F]=useState({name:'',supervisor_name:'',location:''}),[purchase,G]=useState({branch_id:'',purchase_date:today,submission_date:today,sales_amount:'',gold_weight:'',weight_unit:'Sity/City',notes:''});
-useEffect(()=>{if(!configured)return;supabase.auth.getSession().then(({data})=>S(data.session));const{data}=supabase.auth.onAuthStateChange((_,s)=>S(s));return()=>data.subscription.unsubscribe()},[]);
-useEffect(()=>{if(session)load()},[session]);
-async function load(){Q(true);const[a,b,c]=await Promise.all([supabase.from('profiles').select('*').eq('id',session.user.id).maybeSingle(),supabase.from('branches').select('*').order('name'),supabase.from('purchases').select('*,branches(name)').order('purchase_date',{ascending:false}).limit(500)]);P(a.data);B(b.data||[]);R(c.data||[]);M([a.error,b.error,c.error].filter(Boolean).map(x=>x.message).join(' · '));Q(false)}
-async function login(e){e.preventDefault();const{error}=await supabase.auth.signInWithPassword({email,password});M(error?.message||'Signed in.')}
-async function addBranch(e){e.preventDefault();const{error}=await supabase.from('branches').insert(branch);M(error?.message||'Branch saved.');if(!error){F({name:'',supervisor_name:'',location:''});load()}}
-async function addPurchase(e){e.preventDefault();const{error}=await supabase.from('purchases').insert({...purchase,sales_amount:+purchase.sales_amount,gold_weight:+purchase.gold_weight,created_by:session.user.id});M(error?.message||'Purchase saved.');if(!error){G({branch_id:'',purchase_date:today,submission_date:today,sales_amount:'',gold_weight:'',weight_unit:'Sity/City',notes:''});load()}}
-const total=useMemo(()=>rows.reduce((s,x)=>s+Number(x.sales_amount),0),[rows]),month=rows.filter(x=>x.purchase_date?.slice(0,7)===today.slice(0,7)).reduce((s,x)=>s+Number(x.sales_amount),0);
-const ranking=useMemo(()=>{let x={};rows.forEach(r=>x[r.branch_id]=(x[r.branch_id]||0)+Number(r.sales_amount));return Object.entries(x).map(([id,v])=>({name:branches.find(b=>b.id===id)?.name||'Branch',v})).sort((a,b)=>b.v-a.v)},[rows,branches]);
-if(!configured)return <main className="center"><section className="card"><h1>Alpha Nest Gold Enterprise</h1><h2>Connect Supabase</h2><p>Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your Vercel environment variables. Use the publishable key only, never the service_role key.</p></section></main>;
-if(!session)return <main className="center"><form className="card form" onSubmit={login}><div className="gold">◆</div><h1>Alpha Nest Gold Enterprise</h1><p>Management system sign in</p><label>Email<input type="email" value={email} onChange={e=>E(e.target.value)} required/></label><label>Password<input type="password" value={password} onChange={e=>W(e.target.value)} required/></label><button>Sign in</button>{msg&&<p>{msg}</p>}</form></main>;
-return <div className="layout"><aside><div className="brand">◆ <b>ALPHA NEST</b><small>GOLD ENTERPRISE</small></div>{['Dashboard','Branches','Purchases'].map(x=><button className={tab===x?'selected':''} onClick={()=>T(x)}>{x}</button>)}<div className="user">{profile?.full_name||session.user.email}<small>{profile?.role||'No profile role'}</small><button onClick={()=>supabase.auth.signOut()}>Sign out</button></div></aside><main><header><div><small>COMPANY OPERATIONS</small><h1>{tab}</h1></div><button className="light" onClick={load}>Refresh</button></header>{msg&&<p className="message">{msg}</p>}{busy&&<p>Loading…</p>}
-{tab==='Dashboard'&&<><div className="stats"><article><small>Active branches</small><strong>{branches.filter(x=>x.active).length}</strong></article><article><small>Purchase entries</small><strong>{rows.length}</strong></article><article><small>All-time purchase value</small><strong>{cash(total)}</strong></article><article><small>This month's purchase value</small><strong>{cash(month)}</strong></article></div><section className="card"><h2>Branch sales ranking</h2>{ranking.length?ranking.map((x,i)=><div className="line"><b>{i+1}. {x.name}</b><strong>{cash(x.v)}</strong></div>):<p>No purchase records yet.</p>}</section><section className="card"><h2>Recent purchases</h2><Table rows={rows.slice(0,10)}/></section></>}
-{tab==='Branches'&&<div className="columns"><form className="card form" onSubmit={addBranch}><h2>Register branch</h2><label>Branch name<input required value={branch.name} onChange={e=>F({...branch,name:e.target.value})}/></label><label>Supervisor / caretaker<input required value={branch.supervisor_name} onChange={e=>F({...branch,supervisor_name:e.target.value})}/></label><label>Location<input value={branch.location} onChange={e=>F({...branch,location:e.target.value})}/></label><button>Save branch</button></form><section className="card"><h2>Saved branches</h2>{branches.map(x=><div className="line"><b>{x.name}</b><span>{x.supervisor_name} · {x.location||'No location'}</span></div>)}</section></div>}
-{tab==='Purchases'&&<div className="columns"><form className="card form" onSubmit={addPurchase}><h2>Record gold purchase</h2><p>Purchase date determines the reporting month. Submission date records when it was reported.</p><label>Branch<select required value={purchase.branch_id} onChange={e=>G({...purchase,branch_id:e.target.value})}><option value="">Choose branch</option>{branches.filter(x=>x.active).map(x=><option value={x.id}>{x.name} — {x.supervisor_name}</option>)}</select></label><div className="two"><label>Purchase date<input type="date" required value={purchase.purchase_date} onChange={e=>G({...purchase,purchase_date:e.target.value})}/></label><label>Submission date<input type="date" required value={purchase.submission_date} onChange={e=>G({...purchase,submission_date:e.target.value})}/></label></div><label>Purchase value (GH₵)<input type="number" min="0" step=".01" required value={purchase.sales_amount} onChange={e=>G({...purchase,sales_amount:e.target.value})}/></label><div className="two"><label>Gold weight<input type="number" min="0" step=".001" required value={purchase.gold_weight} onChange={e=>G({...purchase,gold_weight:e.target.value})}/></label><label>Unit<select value={purchase.weight_unit} onChange={e=>G({...purchase,weight_unit:e.target.value})}>{['Sity/City','Grams','Ounces','Tola','Kilograms'].map(x=><option>{x}</option>)}</select></label></div><label>Notes<textarea value={purchase.notes} onChange={e=>G({...purchase,notes:e.target.value})}/></label><button>Save purchase</button></form><section className="card"><h2>Purchase history</h2><Table rows={rows}/></section></div>}<footer>Alpha Nest Gold Enterprise · Internal management system</footer></main></div>}
-function Table({rows}){return rows.length?<div className="scroll"><table><thead><tr><th>Branch</th><th>Purchase date</th><th>Submitted</th><th>Value</th><th>Weight</th></tr></thead><tbody>{rows.map(x=><tr><td>{x.branches?.name||'—'}</td><td>{x.purchase_date}</td><td>{x.submission_date}</td><td>{cash(x.sales_amount)}</td><td>{x.gold_weight} {x.weight_unit}</td></tr>)}</tbody></table></div>:<p>No records yet.</p>}
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { supabase, configured } from './supabase';
+
+const today = new Date().toISOString().slice(0, 10);
+
+const cash = n =>
+  new Intl.NumberFormat('en-GH', {
+    style: 'currency',
+    currency: 'GHS'
+  }).format(Number(n || 0));
+
+const units = ['Carat (C.T.)', 'Grams', 'Ounces', 'Tola', 'Kilograms'];
+
+export default function App() {
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [mode, setMode] = useState('login');
+  const [tab, setTab] = useState('Dashboard');
+  const [branches, setBranches] = useState([]);
+  const [rows, setRows] = useState([]);
+  const [pending, setPending] = useState([]);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const [registration, setRegistration] = useState({
+    full_name: '',
+    phone: '',
+    email: '',
+    password: '',
+    confirm_password: '',
+    branch_choice: '',
+    requested_branch_id: '',
+    requested_branch_name: '',
+    requested_location: ''
+  });
+
+  const [branch, setBranch] = useState({
+    name: '',
+    supervisor_name: '',
+    location: ''
+  });
+
+  const [purchase, setPurchase] = useState({
+    branch_id: '',
+    purchase_date: today,
+    submission_date: today,
+    sales_amount: '',
+    gold_weight: '',
+    weight_unit: 'Carat (C.T.)',
+    notes: ''
+  });
+
+  const isAdmin = profile?.role === 'admin';
+  const isManagement = profile?.role === 'management';
+  const isSupervisor = profile?.role === 'supervisor';
+
+  useEffect(() => {
+    if (!configured) return;
+
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+    });
+
+    const { data } = supabase.auth.onAuthStateChange((_, currentSession) => {
+      setSession(currentSession);
+      setProfile(null);
+    });
+
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (session) {
+      load();
+    } else {
+      setProfile(null);
+      setBranches([]);
+      setRows([]);
+      setPending([]);
+    }
+  }, [session]);
+
+  async function load() {
+    if (!session) return;
+
+    setBusy(true);
+
+    const [p, b, r] = await Promise.all([
+      supabase.from('profiles')
+        .select('*')
+        .eq('id', session.user.id)
+        .maybeSingle(),
+
+      supabase.from('branches')
+        .select('*')
+        .order('name'),
+
+      supabase.from('purchases')
+        .select('*,branches(name)')
+        .order('purchase_date', { ascending: false })
+        .limit(500)
+    ]);
+
+    if (p.error || b.error || r.error) {
+      setMessage(
+        [p.error, b.error, r.error]
+          .filter(Boolean)
+          .map(x => x.message)
+          .join(' · ')
+      );
+    }
+
+    setProfile(p.data);
+    setBranches(b.data || []);
+    setRows(r.data || []);
+
+    if (p.data?.role === 'admin') {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('approval_status', 'pending')
+        .order('created_at', { ascending: true });
+
+      setPending(data || []);
+      if (error) setMessage(error.message);
+    } else {
+      setPending([]);
+    }
+
+    setBusy(false);
+  }
+
+  async function login(e) {
+    e.preventDefault();
+    setBusy(true);
+    setMessage('');
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    setMessage(error?.message || 'Signed in successfully.');
+    setBusy(false);
+  }
+
+  async function loadSignupBranches() {
+    const { data, error } = await supabase.rpc(
+      'get_active_branches_for_signup'
+    );
+
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+
+    setBranches(data || []);
+  }
+
+  async function registerSupervisor(e) {
+    e.preventDefault();
+    setMessage('');
+
+    if (registration.password !== registration.confirm_password) {
+      setMessage('Passwords do not match.');
+      return;
+    }
+
+    if (registration.password.length < 6) {
+      setMessage('Password must contain at least 6 characters.');
+      return;
+    }
+
+    if (
+      registration.branch_choice === 'existing' &&
+      !registration.requested_branch_id
+    ) {
+      setMessage('Please select a branch.');
+      return;
+    }
+
+    if (
+      registration.branch_choice === 'new' &&
+      !registration.requested_branch_name.trim()
+    ) {
+      setMessage('Please enter the requested branch name.');
+      return;
+    }
+
+    setBusy(true);
+
+    const metadata = {
+      full_name: registration.full_name.trim(),
+      phone: registration.phone.trim(),
+      requested_branch_id:
+        registration.branch_choice === 'existing'
+          ? registration.requested_branch_id
+          : '',
+      requested_branch_name:
+        registration.branch_choice === 'new'
+          ? registration.requested_branch_name.trim()
+          : '',
+      requested_location:
+        registration.branch_choice === 'new'
+          ? registration.requested_location.trim()
+          : ''
+    };
+
+    const { data, error } = await supabase.auth.signUp({
+      email: registration.email.trim(),
+      password: registration.password,
+      options: { data: metadata }
+    });
+
+    if (error) {
+      setMessage(error.message);
+    } else if (data.session) {
+      setMessage('Registration submitted. Your application is awaiting admin approval.');
+      setMode('login');
+    } else {
+      setMessage(
+        'Registration submitted. Please check your email to confirm your account. Your application is awaiting admin approval.'
+      );
+      setMode('login');
+    }
+
+    setBusy(false);
+  }
+
+  async function approveSupervisor(applicant) {
+    if (!window.confirm(
+      `Approve ${applicant.full_name} as a supervisor?`
+    )) return;
+
+    setBusy(true);
+    setMessage('');
+
+    let assignedBranchId = applicant.requested_branch_id;
+
+    if (!assignedBranchId) {
+      if (!applicant.requested_branch_name) {
+        setMessage('This application has no requested branch.');
+        setBusy(false);
+        return;
+      }
+
+      const { data: newBranch, error: branchError } = await supabase
+        .from('branches')
+        .insert({
+          name: applicant.requested_branch_name,
+          supervisor_name: applicant.full_name,
+          location: applicant.requested_location || '',
+          active: true
+        })
+        .select('id')
+        .single();
+
+      if (branchError) {
+        setMessage(branchError.message);
+        setBusy(false);
+        return;
+      }
+
+      assignedBranchId = newBranch.id;
+    }
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        role: 'supervisor',
+        branch_id: assignedBranchId,
+        approval_status: 'approved'
+      })
+      .eq('id', applicant.id);
+
+    if (error) {
+      setMessage(
+        'Branch may have been created, but profile approval failed: ' +
+        error.message
+      );
+    } else {
+      setMessage('Supervisor approved successfully.');
+    }
+
+    await load();
+    setBusy(false);
+  }
+
+  async function rejectSupervisor(applicant) {
+    if (!window.confirm(
+      `Reject the application from ${applicant.full_name}?`
+    )) return;
+
+    setBusy(true);
+
+    const { error } = await supabase
+      .from('profiles')
+      .update({ approval_status: 'rejected' })
+      .eq('id', applicant.id);
+
+    setMessage(error?.message || 'Application rejected.');
+
+    await load();
+    setBusy(false);
+  }
+
+  async function addBranch(e) {
+    e.preventDefault();
+
+    if (!isAdmin) return;
+
+    const { error } = await supabase
+      .from('branches')
+      .insert(branch);
+
+    setMessage(error?.message || 'Branch saved.');
+
+    if (!error) {
+      setBranch({
+        name: '',
+        supervisor_name: '',
+        location: ''
+      });
+      await load();
+    }
+  }
+
+  async function addPurchase(e) {
+    e.preventDefault();
+
+    const selectedBranch = isSupervisor
+      ? profile.branch_id
+      : purchase.branch_id;
+
+    if (!selectedBranch) {
+      setMessage('Please select a branch.');
+      return;
+    }
+
+    const { error } = await supabase.from('purchases').insert({
+      ...purchase,
+      branch_id: selectedBranch,
+      sales_amount: Number(purchase.sales_amount),
+      gold_weight: Number(purchase.gold_weight),
+      created_by: session.user.id
+    });
+
+    setMessage(error?.message || 'Purchase saved successfully.');
+
+    if (!error) {
+      setPurchase({
+        branch_id: '',
+        purchase_date: today,
+        submission_date: today,
+        sales_amount: '',
+        gold_weight: '',
+        weight_unit: 'Carat (C.T.)',
+        notes: ''
+      });
+
+      await load();
+    }
+  }
+
+  const total = useMemo(
+    () => rows.reduce((s, x) => s + Number(x.sales_amount), 0),
+    [rows]
+  );
+
+  const month = rows
+    .filter(x => x.purchase_date?.slice(0, 7) === today.slice(0, 7))
+    .reduce((s, x) => s + Number(x.sales_amount), 0);
+
+  const ranking = useMemo(() => {
+    const totals = {};
+
+    rows.forEach(r => {
+      totals[r.branch_id] =
+        (totals[r.branch_id] || 0) + Number(r.sales_amount);
+    });
+
+    return Object.entries(totals)
+      .map(([id, value]) => ({
+        name: branches.find(b => b.id === id)?.name || 'Branch',
+        value
+      }))
+      .sort((a, b) => b.value - a.value);
+  }, [rows, branches]);
+
+  if (!configured) {
+    return (
+      <main className="center">
+        <section className="card">
+          <h1>Alpha Nest Gold Enterprise</h1>
+          <p>Connect Supabase using your Vercel environment variables.</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (!session) {
+    return (
+      <main className="center">
+        {mode === 'login' ? (
+          <form className="card form" onSubmit={login}>
+            <div className="gold">◆</div>
+            <h1>Alpha Nest Gold Enterprise</h1>
+            <p>Management system sign in</p>
+
+            <label>
+              Email
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+              />
+            </label>
+
+            <label>
+              Password
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+              />
+            </label>
+
+            <button disabled={busy}>
+              {busy ? 'Please wait...' : 'Sign in'}
+            </button>
+
+            <p>{message}</p>
+
+            <button
+              type="button"
+              className="light"
+              onClick={() => {
+                setMode('register');
+                loadSignupBranches();
+                setMessage('');
+              }}
+            >
+              Register as supervisor
+            </button>
+          </form>
+        ) : (
+          <form className="card form" onSubmit={registerSupervisor}>
+            <h1>Supervisor Registration</h1>
+            <p>Your application must be approved by the administrator.</p>
+
+            <label>
+              Full name
+              <input
+                required
+                value={registration.full_name}
+                onChange={e => setRegistration({
+                  ...registration,
+                  full_name: e.target.value
+                })}
+              />
+            </label>
+
+            <label>
+              Phone number
+              <input
+                required
+                value={registration.phone}
+                onChange={e => setRegistration({
+                  ...registration,
+                  phone: e.target.value
+                })}
+              />
+            </label>
+
+            <label>
+              Email
+              <input
+                type="email"
+                required
+                value={registration.email}
+                onChange={e => setRegistration({
+                  ...registration,
+                  email: e.target.value
+                })}
+              />
+            </label>
+
+            <label>
+              Password
+              <input
+                type="password"
+                required
+                value={registration.password}
+                onChange={e => setRegistration({
+                  ...registration,
+                  password: e.target.value
+                })}
+              />
+            </label>
+
+            <label>
+              Confirm password
+              <input
+                type="password"
+                required
+                value={registration.confirm_password}
+                onChange={e => setRegistration({
+                  ...registration,
+                  confirm_password: e.target.value
+                })}
+              />
+            </label>
+
+            <label>
+              Branch request
+              <select
+                required
+                value={registration.branch_choice}
+                onChange={e => setRegistration({
+                  ...registration,
+                  branch_choice: e.target.value,
+                  requested_branch_id: '',
+                  requested_branch_name: ''
+                })}
+              >
+                <option value="">Choose an option</option>
+                <option value="existing">Select an existing branch</option>
+                <option value="new">Request a new branch</option>
+              </select>
+            </label>
+
+            {registration.branch_choice === 'existing' && (
+              <label>
+                Select branch
+                <select
+                  required
+                  value={registration.requested_branch_id}
+                  onChange={e => setRegistration({
+                    ...registration,
+                    requested_branch_id: e.target.value
+                  })}
+                >
+                  <option value="">Choose branch</option>
+                  {branches.map(b => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} — {b.location || 'Location not specified'}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {registration.branch_choice === 'new' && (
+              <>
+                <label>
+                  Requested branch name
+                  <input
+                    required
+                    value={registration.requested_branch_name}
+                    onChange={e => setRegistration({
+                      ...registration,
+                      requested_branch_name: e.target.value
+                    })}
+                  />
+                </label>
+
+                <label>
+                  Requested branch location
+                  <input
+                    required
+                    value={registration.requested_location}
+                    onChange={e => setRegistration({
+                      ...registration,
+                      requested_location: e.target.value
+                    })}
+                  />
+                </label>
+              </>
+            )}
+
+            <button disabled={busy}>
+              {busy ? 'Submitting...' : 'Submit registration'}
+            </button>
+
+            <p>{message}</p>
+
+            <button
+              type="button"
+              className="light"
+              onClick={() => {
+                setMode('login');
+                setMessage('');
+              }}
+            >
+              Back to sign in
+            </button>
+          </form>
+        )}
+      </main>
+    );
+  }
+
+  if (busy && !profile) {
+    return <main className="center"><p>Loading your account...</p></main>;
+  }
+
+  if (!profile) {
+    return (
+      <main className="center">
+        <section className="card">
+          <h2>Profile not available</h2>
+          <p>{message || 'Please contact the administrator.'}</p>
+          <button onClick={() => supabase.auth.signOut()}>
+            Sign out
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (profile.approval_status === 'pending') {
+    return (
+      <main className="center">
+        <section className="card">
+          <h1>Application pending</h1>
+          <p>
+            Your supervisor registration has been received.
+            The administrator must approve your application before
+            you can access the management system.
+          </p>
+          <button onClick={load}>Check application status</button>
+          <button
+            className="light"
+            onClick={() => supabase.auth.signOut()}
+          >
+            Sign out
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (profile.approval_status === 'rejected') {
+    return (
+      <main className="center">
+        <section className="card">
+          <h1>Application not approved</h1>
+          <p>Please contact the administrator for more information.</p>
+          <button
+            onClick={() => supabase.auth.signOut()}
+          >
+            Sign out
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  const visibleBranches = isSupervisor
+    ? branches.filter(b => b.id === profile.branch_id)
+    : branches;
+
+  return (
+    <div className="layout">
+      <aside>
+        <div className="brand">
+          ◆ <b>ALPHA NEST</b>
+          <small>GOLD ENTERPRISE</small>
+        </div>
+
+        {['Dashboard', 'Branches', 'Purchases'].map(x => (
+          <button
+            key={x}
+            className={tab === x ? 'selected' : ''}
+            onClick={() => setTab(x)}
+          >
+            {x}
+          </button>
+        ))}
+
+        {isAdmin && (
+          <button
+            className={tab === 'Approvals' ? 'selected' : ''}
+            onClick={() => setTab('Approvals')}
+          >
+            Approvals ({pending.length})
+          </button>
+        )}
+
+        <div className="user">
+          {profile.full_name || session.user.email}
+          <small>{profile.role}</small>
+          <button onClick={() => supabase.auth.signOut()}>
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <main>
+        <header>
+          <div>
+            <small>COMPANY OPERATIONS</small>
+            <h1>{tab}</h1>
+          </div>
+          <button className="light" onClick={load}>Refresh</button>
+        </header>
+
+        {message && <p className="message">{message}</p>}
+        {busy && <p>Loading...</p>}
+
+        {tab === 'Dashboard' && (
+          <>
+            <div className="stats">
+              <article>
+                <small>Active branches</small>
+                <strong>
+                  {branches.filter(x => x.active).length}
+                </strong>
+              </article>
+
+              <article>
+                <small>Purchase entries</small>
+                <strong>{rows.length}</strong>
+              </article>
+
+              <article>
+                <small>All-time purchase value</small>
+                <strong>{cash(total)}</strong>
+              </article>
+
+              <article>
+                <small>This month's purchase value</small>
+                <strong>{cash(month)}</strong>
+              </article>
+            </div>
+
+            <section className="card">
+              <h2>Branch sales ranking</h2>
+              {ranking.length ? ranking.map((x, i) => (
+                <div className="line" key={x.name}>
+                  <b>{i + 1}. {x.name}</b>
+                  <strong>{cash(x.value)}</strong>
+                </div>
+              )) : <p>No purchase records yet.</p>}
+            </section>
+
+            <section className="card">
+              <h2>Recent purchases</h2>
+              <Table rows={rows.slice(0, 10)} />
+            </section>
+          </>
+        )}
+
+        {tab === 'Branches' && (
+          <div className="columns">
+            {isAdmin && (
+              <form className="card form" onSubmit={addBranch}>
+                <h2>Register branch</h2>
+
+                <label>
+                  Branch name
+                  <input
+                    required
+                    value={branch.name}
+                    onChange={e => setBranch({
+                      ...branch,
+                      name: e.target.value
+                    })}
+                  />
+                </label>
+
+                <label>
+                  Supervisor / caretaker
+                  <input
+                    required
+                    value={branch.supervisor_name}
+                    onChange={e => setBranch({
+                      ...branch,
+                      supervisor_name: e.target.value
+                    })}
+                  />
+                </label>
+
+                <label>
+                  Location
+                  <input
+                    value={branch.location}
+                    onChange={e => setBranch({
+                      ...branch,
+                      location: e.target.value
+                    })}
+                  />
+                </label>
+
+                <button>Save branch</button>
+              </form>
+            )}
+
+            <section className="card">
+              <h2>Saved branches</h2>
+              {visibleBranches.map(x => (
+                <div className="line" key={x.id}>
+                  <b>{x.name}</b>
+                  <span>
+                    {x.supervisor_name} · {x.location || 'No location'}
+                  </span>
+                </div>
+              ))}
+            </section>
+          </div>
+        )}
+
+        {tab === 'Purchases' && (
+          <div className="columns">
+            <form className="card form" onSubmit={addPurchase}>
+              <h2>Record gold purchase</h2>
+              <p>
+                Purchase date determines the reporting month.
+                Submission date records when it was reported.
+              </p>
+
+              {isSupervisor ? (
+                <label>
+                  Branch
+                  <input
+                    readOnly
+                    value={
+                      branches.find(b => b.id === profile.branch_id)?.name || ''
+                    }
+                  />
+                </label>
+              ) : (
+                <label>
+                  Branch
+                  <select
+                    required
+                    value={purchase.branch_id}
+                    onChange={e => setPurchase({
+                      ...purchase,
+                      branch_id: e.target.value
+                    })}
+                  >
+                    <option value="">Choose branch</option>
+                    {branches.filter(x => x.active).map(x => (
+                      <option key={x.id} value={x.id}>
+                        {x.name} — {x.supervisor_name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <div className="two">
+                <label>
+                  Purchase date
+                  <input
+                    type="date"
+                    required
+                    value={purchase.purchase_date}
+                    onChange={e => setPurchase({
+                      ...purchase,
+                      purchase_date: e.target.value
+                    })}
+                  />
+                </label>
+
+                <label>
+                  Submission date
+                  <input
+                    type="date"
+                    required
+                    value={purchase.submission_date}
+                    onChange={e => setPurchase({
+                      ...purchase,
+                      submission_date: e.target.value
+                    })}
+                  />
+                </label>
+              </div>
+
+              <label>
+                Purchase value (GH₵)
+                <input
+                  type="number"
+                  min="0"
+                  step=".01"
+                  required
+                  value={purchase.sales_amount}
+                  onChange={e => setPurchase({
+                    ...purchase,
+                    sales_amount: e.target.value
+                  })}
+                />
+              </label>
+
+              <div className="two">
+                <label>
+                  Gold weight
+                  <input
+                    type="number"
+                    min="0"
+                    step=".001"
+                    required
+                    value={purchase.gold_weight}
+                    onChange={e => setPurchase({
+                      ...purchase,
+                      gold_weight: e.target.value
+                    })}
+                  />
+                </label>
+
+                <label>
+                  Unit
+                  <select
+                    value={purchase.weight_unit}
+                    onChange={e => setPurchase({
+                      ...purchase,
+                      weight_unit: e.target.value
+                    })}
+                  >
+                    {units.map(x => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <label>
+                Notes
+                <textarea
+                  value={purchase.notes}
+                  onChange={e => setPurchase({
+                    ...purchase,
+                    notes: e.target.value
+                  })}
+                />
+              </label>
+
+              <button>Save purchase</button>
+            </form>
+
+            <section className="card">
+              <h2>Purchase history</h2>
+              <Table rows={rows} />
+            </section>
+          </div>
+        )}
+
+        {tab === 'Approvals' && isAdmin && (
+          <section className="card">
+            <h2>Supervisor applications</h2>
+
+            {pending.length === 0 ? (
+              <p>No pending applications.</p>
+            ) : pending.map(applicant => (
+              <div className="card" key={applicant.id}>
+                <h3>{applicant.full_name}</h3>
+                <p>Email: {applicant.email}</p>
+                <p>Phone: {applicant.phone}</p>
+                <p>
+                  Branch request: {
+                    applicant.requested_branch_name ||
+                    branches.find(b => b.id === applicant.requested_branch_id)?.name ||
+                    'Not specified'
+                  }
+                </p>
+                {applicant.requested_location && (
+                  <p>Requested location: {applicant.requested_location}</p>
+                )}
+
+                <button
+                  disabled={busy}
+                  onClick={() => approveSupervisor(applicant)}
+                >
+                  Approve
+                </button>
+
+                <button
+                  className="light"
+                  disabled={busy}
+                  onClick={() => rejectSupervisor(applicant)}
+                >
+                  Reject
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
+
+        <footer>
+          Alpha Nest Gold Enterprise · Internal management system
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+function Table({ rows }) {
+  return rows.length ? (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Branch</th>
+            <th>Purchase date</th>
+            <th>Submitted</th>
+            <th>Value</th>
+            <th>Weight</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(x => (
+            <tr key={x.id}>
+              <td>{x.branches?.name || '—'}</td>
+              <td>{x.purchase_date}</td>
+              <td>{x.submission_date}</td>
+              <td>{cash(x.sales_amount)}</td>
+              <td>{x.gold_weight} {x.weight_unit}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : <p>No records yet.</p>;
+}
