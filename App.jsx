@@ -445,9 +445,11 @@ setAudit(auditRows.map(row => ({
       <label>Email<input type="email" required value={registration.email} onChange={e => setRegistration({ ...registration, email: e.target.value })} /></label>
       <label>Password<input type="password" required value={registration.password} onChange={e => setRegistration({ ...registration, password: e.target.value })} /></label>
       <label>Confirm password<input type="password" required value={registration.confirm_password} onChange={e => setRegistration({ ...registration, confirm_password: e.target.value })} /></label>
-      <label>Branch request<select required value={registration.branch_choice} onChange={e => setRegistration({ ...registration, branch_choice: e.target.value, requested_branch_id: '', requested_branch_name: '' })}>
-        <option value="">Choose an option</option><option value="existing">Select existing branch</option><option value="new">Request new branch</option>
-      </select></label>
+      <label>Branch Location Request<select required value={registration.branch_choice} onChange={e => setRegistration({ ...registration, branch_choice: e.target.value, requested_branch_id: '', requested_branch_name: '' })}>
+  <option value="">Choose an option</option>
+  <option value="existing">Select existing Branch Location</option>
+  <option value="new">Request new Branch Location</option>
+</select></label>
       {registration.branch_choice === 'existing' && <label>Select branch<select required value={registration.requested_branch_id} onChange={e => setRegistration({ ...registration, requested_branch_id: e.target.value })}>
         <option value="">Choose branch</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}
       </select></label>}
