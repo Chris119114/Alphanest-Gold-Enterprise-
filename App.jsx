@@ -672,13 +672,20 @@ setAudit(auditRows.map(row => ({
 
 
       {tab === 'Branches' && <div className="columns">
-        {isAdmin && <form className="card form" onSubmit={addBranch}><h2>Register branch</h2>
-          <label>Branch name<input required value={branchForm.name} onChange={e => setBranchForm({ ...branchForm, name: e.target.value })} /></label>
-          <label>Supervisor / caretaker<input required value={branchForm.supervisor_name} onChange={e => setBranchForm({ ...branchForm, supervisor_name: e.target.value })} /></label>
-          <label>Location<input value={branchForm.location} onChange={e => setBranchForm({ ...branchForm, location: e.target.value })} /></label>
-          <button disabled={busy}>Save branch</button></form>}
-        <section className="card"><h2>Saved branches</h2>{visibleBranches.map(b => <div className="line" key={b.id}><BranchDetails branch={b} /></div>)}</section>
-      </div>}
+  {isAdmin && <form className="card form" onSubmit={addBranch}>
+    <h2>Register Branch Location</h2>
+    <label>Branch name<input required value={branchForm.name} onChange={e => setBranchForm({ ...branchForm, name: e.target.value })} /></label>
+    <label>Branch Supervisor<input required value={branchForm.supervisor_name} onChange={e => setBranchForm({ ...branchForm, supervisor_name: e.target.value })} /></label>
+    <label>Branch Location<input value={branchForm.location} onChange={e => setBranchForm({ ...branchForm, location: e.target.value })} /></label>
+    <button disabled={busy}>Save Branch Location</button>
+  </form>}
+  <section className="card">
+    <h2>Saved Branch Locations</h2>
+    {visibleBranches.map(b => <div className="line" key={b.id}>
+      <BranchDetails branch={b} />
+    </div>)}
+  </section>
+</div>}
 
       {tab === 'Purchases' && <div className="columns">
         <form className="card form" onSubmit={savePurchase}><h2>{editingId ? 'Edit purchase record' : 'Record gold purchase'}</h2>
