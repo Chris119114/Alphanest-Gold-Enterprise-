@@ -577,20 +577,72 @@ setAudit(auditRows.map(row => ({
           </div></div>) : <p>No targets have been set for this month.</p>}</section>
       </div>}
 
+      
       {tab === 'Audit Trail' && isManager && <section className="card">
-        <h2>Purchase audit history</h2><p>Audit records are generated automatically when purchases are created, edited or deleted.</p>
-        {audit.length ? <div className="scroll"><table><thead><tr><th>When</th><th>Action</th><th>Purchase ID</th><th>Branch</th><th>Changed by</th><th>Before / after details</th></tr></thead>
-          <tbody>{audit.map(a => <tr key={a.id}><td>{new Date(a.changed_at).toLocaleString()}</td><td>{a.action}</td><td>{a.purchase_id}</td>
-           <td>
-  <strong>
-    {branches.find(b => String(b.id) === String(a.branch_id))?.location || 'Location unavailable'}
-  </strong>
-</td>
-  <strong>{a.staff_name || 'Unknown staff'}</strong>
-</td>
-            <td><details><summary>View record data</summary><b>Before</b><pre style={{ whiteSpace: 'pre-wrap', maxWidth: 360 }}>{a.old_data ? JSON.stringify(a.old_data, null, 2) : '—'}</pre>
-              <b>After</b><pre style={{ whiteSpace: 'pre-wrap', maxWidth: 360 }}>{a.new_data ? JSON.stringify(a.new_data, null, 2) : '—'}</pre></details></td>
-          </tr>)}</tbody></table></div> : <p>No audit entries available.</p>}
+        <h2>Purchase Audit History</h2>
+        <p>Audit records are generated automatically when purchases are created, edited or deleted.</p>
+
+        {audit.length ? (
+          <div className="audit-list" style={{ display: 'grid', gap: 16 }}>
+            {audit.map(a => (
+              <div className="card audit-entry" key={a.id}
+                style={{ padding: 16, border: '1px solid #b99a50', borderRadius: 12 }}>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <h3 style={{ margin: 0 }}>Purchase Record</h3>
+                  <strong>{a.action}</strong>
+                </div>
+
+                <hr />
+
+                <p>
+                  <strong>When:</strong><br />
+                  {new Date(a.changed_at).toLocaleString()}
+                </p>
+
+                <p>
+                  <strong>Branch Location:</strong><br />
+                  {branches.find(b => String(b.id) === String(a.branch_id))?.location || 'Location unavailable'}
+                </p>
+
+                <p>
+                  <strong>Changed by:</strong><br />
+                  {a.staff_name || 'Unknown staff'}
+                </p>
+
+                <p>
+                  <strong>Purchase ID:</strong><br />
+                  <span style={{ overflowWrap: 'anywhere', fontSize: 12 }}>
+                    {a.purchase_id}
+                  </span>
+                </p>
+
+                <details>
+                  <summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>
+                    View Before / After Details
+                  </summary>
+
+                  <div style={{ marginTop: 12 }}>
+                    <strong>Before</strong>
+                    <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>
+                      {a.old_data ? JSON.stringify(a.old_data, null, 2) : '—'}
+                    </pre>
+
+                    <hr />
+
+                    <strong>After</strong>
+                    <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>
+                      {a.new_data ? JSON.stringify(a.new_data, null, 2) : '—'}
+                    </pre>
+                  </div>
+                </details>
+
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p>No audit entries available.</p>
+        )}
       </section>}
 
       {tab === 'Approvals' && isAdmin && <section className="card"><h2>Supervisor applications</h2>
