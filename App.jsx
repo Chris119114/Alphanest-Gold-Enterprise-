@@ -482,6 +482,7 @@ setAudit(auditRows.map(row => ({
         <button onClick={() => supabase.auth.signOut()}>Sign out</button></div></header>
       {message && <p className="message">{message}</p>}{busy && <p>Loading...</p>}
 
+      
       {tab === 'Dashboard' && <>
         <div className="stats">
           <Stat label="Active branches" value={branches.filter(b => b.active).length} />
@@ -490,15 +491,80 @@ setAudit(auditRows.map(row => ({
           <Stat label="This month sales" value={cash(rows.filter(r => r.purchase_date?.slice(0, 7) === currentMonth).reduce((s, r) => s + Number(r.sales_amount || 0), 0))} />
           <Stat label="All-time business pounds" value={pounds(rows.reduce((s, r) => s + toBusinessPounds(r.gold_weight, r.weight_unit), 0))} />
         </div>
-        <section className="card"><h2>Monthly branch targets — {monthName(currentMonth)}</h2>
-          {targetRows.length ? targetRows.map(t => <div className="line" key={t.id}>
-            <div><BranchDetails branch={t.branches} /><small>Target: {cash(t.target_amount)} · Achieved: {cash(t.sales)} · {t.percent.toFixed(1)}%</small>
-              <div style={{ height: 9, background: '#eee', borderRadius: 8, marginTop: 6 }}>
-                <div style={{ height: 9, width: `${Math.min(100, t.percent)}%`, background: '#c69a36', borderRadius: 8 }} /></div>
-            </div></div>) : <p>No targets set for this month.</p>}
+
+        <section className="card">
+          <h2>Sales Performance — Last 6 Months</h2>
+          <p>Monthly sales totals across the available purchase records.</p>
+
+          {(() => {
+            const chartData = Array.from({ length: 6 }, (_, i) => {
+              const date = new Date();
+              date.setDate(1);
+              date.setMonth(date.getMonth() - (5 - i));
+
+              const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+
+              const total = rows
+                .filter(r => r.purchase_date?.slice(0, 7) === key)
+                .reduce((sum, r) => sum + Number(r.sales_amount || 0), 0);
+
+              return {
+                key,
+                label: date.toLocaleDateString('en', { month: 'short' }),
+                total
+              };
+            });
+
+            const maxSales = Math.max(...chartData.map(item => item.total), 1);
+
+            return (
+              <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', gap: 8, minHeight: 220, padding: '20px 4px 4px' }}>
+                {chartData.map(item => (
+                  <div key={item.key} style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+                    <div style={{ fontSize: 11, overflowWrap: 'anywhere', marginBottom: 6 }}>
+                      {cash(item.total)}
+                    </div>
+                    <div style={{ height: 150, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+                      <div
+                        title={`${item.label}: ${cash(item.total)}`}
+                        style={{
+                          width: '65%',
+                          maxWidth: 48,
+                          height: `${item.total > 0 ? Math.max(5, (item.total / maxSales) * 140) : 3}px`,
+                          background: 'linear-gradient(180deg, #e7c66c, #a77b20)',
+                          borderRadius: '7px 7px 2px 2px'
+                        }}
+                      />
+                    </div>
+                    <strong style={{ display: 'block', fontSize: 12, marginTop: 8 }}>
+                      {item.label}
+                    </strong>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </section>
-        <section className="card"><h2>Recent purchases</h2><PurchaseTable rows={rows.slice(0, 10)} canManage={false} /></section>
+
+        <section className="card">
+          <h2>Monthly branch targets — {monthName(currentMonth)}</h2>
+          {targetRows.length ? targetRows.map(t => <div className="line" key={t.id}>
+            <div>
+              <BranchDetails branch={t.branches} />
+              <small>Target: {cash(t.target_amount)} · Achieved: {cash(t.sales)} · {t.percent.toFixed(1)}%</small>
+              <div style={{ height: 9, background: '#eee', borderRadius: 8, marginTop: 6 }}>
+                <div style={{ height: 9, width: `${Math.min(100, t.percent)}%`, background: '#c69a36', borderRadius: 8 }} />
+              </div>
+            </div>
+          </div>) : <p>No targets set for this month.</p>}
+        </section>
+
+        <section className="card">
+          <h2>Recent purchases</h2>
+          <PurchaseTable rows={rows.slice(0, 10)} canManage={false} />
+        </section>
       </>}
+
 
       {tab === 'Branches' && <div className="columns">
         {isAdmin && <form className="card form" onSubmit={addBranch}><h2>Register branch</h2>
