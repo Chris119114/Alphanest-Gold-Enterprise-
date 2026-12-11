@@ -529,11 +529,11 @@ setAudit(auditRows.map(row => ({
         </section>
 
         <section className="card">
-          <h2>Branch Sales Comparison</h2>
-          <p>Company-wide branch performance for {range.start} to {range.end}.</p>
+          <h2>Branch Location Sales Comparison</h2>
+          <p>Company-wide Branch Location performance for {range.start} to {range.end}.</p>
 
           {leaderboardLoading ? (
-            <p>Loading branch comparison...</p>
+            <p>Loading Branch Location comparison...</p>
           ) : leaderboardItems.length ? (
             <div style={{ display: 'grid', gap: 20 }}>
               {leaderboardItems.map(item => {
