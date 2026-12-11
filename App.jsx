@@ -733,7 +733,7 @@ setAudit(auditRows.map(row => ({
       </section>}
 
       {tab === 'Targets' && isManager && <div className="columns">
-        <form className="card form" onSubmit={saveTarget}><h2>Set monthly branch target</h2>
+        <form className="card form" onSubmit={saveTarget}><h2>Set monthly Branch Location target</h2>
           <label>Branch<select required value={targetBranch} onChange={e => setTargetBranch(e.target.value)}><option value="">Choose branch</option>
             {branches.filter(b => b.active).map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}</select></label>
           <label>Target month<input type="month" required value={targetMonth} onChange={e => setTargetMonth(e.target.value)} /></label>
