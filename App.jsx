@@ -487,8 +487,8 @@ setAudit(auditRows.map(row => ({
 
       
         <section className="card">
-          <h2>Monthly Branch Champions 🏆</h2>
-          <p>Branch rankings based on sales from {currentMonth}-01 to {today}.</p>
+          <h2>Monthly Branch Location Champions 🏆</h2>
+          <p>Branch Location rankings based on sales from {currentMonth}-01 to {today}.</p>
 
           {leaderboardLoading ? (
             <p>Calculating monthly champions...</p>
