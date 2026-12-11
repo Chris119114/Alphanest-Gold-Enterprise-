@@ -149,8 +149,9 @@ export default function App() {
     (async () => {
       setLeaderboardLoading(true);
       const { data, error } = await supabase.rpc('get_branch_leaderboard', {
-        p_start_date: range.start, p_end_date: range.end
-      });
+  p_start_date: tab === 'Dashboard' ? `${currentMonth}-01` : range.start,
+  p_end_date: tab === 'Dashboard' ? today : range.end
+});
       if (cancelled) return;
       if (error) setMessage(`Leaderboard error: ${error.message}`);
       else setLeaderboardItems(data || []);
@@ -483,6 +484,48 @@ setAudit(auditRows.map(row => ({
       {message && <p className="message">{message}</p>}{busy && <p>Loading...</p>}
 
       
+        <section className="card">
+          <h2>Monthly Branch Champions 🏆</h2>
+          <p>Branch rankings based on sales from {currentMonth}-01 to {today}.</p>
+
+          {leaderboardLoading ? (
+            <p>Calculating monthly champions...</p>
+          ) : leaderboardItems.length ? (
+            [...leaderboardItems]
+              .sort((a, b) => Number(b.total_sales || 0) - Number(a.total_sales || 0))
+              .slice(0, 3)
+              .map((item, index) => (
+                <div key={item.branch_id} style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  padding: 14,
+                  marginBottom: 10,
+                  borderRadius: 12,
+                  border: '1px solid #c69a36'
+                }}>
+                  <span style={{ fontSize: 28 }}>
+                    {['🥇', '🥈', '🥉'][index]}
+                  </span>
+                  <div style={{ flex: 1 }}>
+                    <strong>
+                      {item.location || item.branch_name}
+                    </strong>
+                    <div style={{ fontSize: 13 }}>
+                      {['Gold Award', 'Silver Award', 'Bronze Award'][index]}
+                    </div>
+                    <small>
+                      {Number(item.transactions || 0)} transactions
+                    </small>
+                  </div>
+                  <strong>{cash(item.total_sales)}</strong>
+                </div>
+              ))
+          ) : (
+            <p>No monthly champions available yet.</p>
+          )}
+        </section>
+
         <section className="card">
           <h2>Branch Sales Comparison</h2>
           <p>Company-wide branch performance for {range.start} to {range.end}.</p>
