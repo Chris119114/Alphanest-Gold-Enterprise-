@@ -581,7 +581,9 @@ setAudit(auditRows.map(row => ({
         <h2>Purchase audit history</h2><p>Audit records are generated automatically when purchases are created, edited or deleted.</p>
         {audit.length ? <div className="scroll"><table><thead><tr><th>When</th><th>Action</th><th>Purchase ID</th><th>Branch</th><th>Changed by</th><th>Before / after details</th></tr></thead>
           <tbody>{audit.map(a => <tr key={a.id}><td>{new Date(a.changed_at).toLocaleString()}</td><td>{a.action}</td><td>{a.purchase_id}</td>
-            <td>{branches.find(b => b.id === a.branch_id)?.name || a.branch_id || '—'}</td><td>{a.changed_by || 'User unavailable'}</td>
+            <td>{branches.find(b => b.id === a.branch_id)?.name || a.branch_id || '—'}</td><td>
+  <strong>{a.staff_name || 'Unknown staff'}</strong>
+</td>
             <td><details><summary>View record data</summary><b>Before</b><pre style={{ whiteSpace: 'pre-wrap', maxWidth: 360 }}>{a.old_data ? JSON.stringify(a.old_data, null, 2) : '—'}</pre>
               <b>After</b><pre style={{ whiteSpace: 'pre-wrap', maxWidth: 360 }}>{a.new_data ? JSON.stringify(a.new_data, null, 2) : '—'}</pre></details></td>
           </tr>)}</tbody></table></div> : <p>No audit entries available.</p>}
