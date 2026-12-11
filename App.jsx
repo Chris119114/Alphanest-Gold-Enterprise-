@@ -682,9 +682,9 @@ setAudit(auditRows.map(row => ({
 
       {tab === 'Purchases' && <div className="columns">
         <form className="card form" onSubmit={savePurchase}><h2>{editingId ? 'Edit purchase record' : 'Record gold purchase'}</h2>
-          {isSupervisor ? <label>Branch<input readOnly value={ownBranch ? `${ownBranch.name} — ${locationText(ownBranch.location)}` : 'Branch not assigned'} /></label>
-            : <label>Branch<select required value={purchase.branch_id} onChange={e => setPurchase({ ...purchase, branch_id: e.target.value })}>
-              <option value="">Choose branch</option>{branches.filter(b => b.active).map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}</select></label>}
+          {isSupervisor ? <label>Branch Location<input readOnly value={ownBranch ? `${ownBranch.name} — ${locationText(ownBranch.location)}` : 'Branch not assigned'} /></label>
+            : <label>Branch Location<select required value={purchase.branch_id} onChange={e => setPurchase({ ...purchase, branch_id: e.target.value })}>
+              <option value="">Choose branch Location</option>{branches.filter(b => b.active).map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}</select></label>}
           <div className="two"><label>Purchase date<input type="date" required value={purchase.purchase_date} onChange={e => setPurchase({ ...purchase, purchase_date: e.target.value })} /></label>
             <label>Submission date<input type="date" required value={purchase.submission_date} onChange={e => setPurchase({ ...purchase, submission_date: e.target.value })} /></label></div>
           <label>Purchase value (GH₵)<input type="number" min="0" step=".01" required value={purchase.sales_amount} onChange={e => setPurchase({ ...purchase, sales_amount: e.target.value })} /></label>
