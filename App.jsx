@@ -561,7 +561,6 @@ export default function App() {
     }
   }
 
-  // Improved purchase-saving function.
   async function addPurchase(e) {
     e.preventDefault();
 
@@ -1074,9 +1073,25 @@ export default function App() {
             <small>COMPANY OPERATIONS</small>
             <h1>{tab}</h1>
           </div>
-          <button className="light" onClick={load}>
-            Refresh
-          </button>
+
+          <div style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center'
+          }}>
+            <button className="light" onClick={load}>
+              Refresh
+            </button>
+
+            <button
+              onClick={async () => {
+                const { error } = await supabase.auth.signOut();
+                if (error) setMessage(error.message);
+              }}
+            >
+              Sign out
+            </button>
+          </div>
         </header>
 
         {message && <p className="message">{message}</p>}
