@@ -739,7 +739,7 @@ setAudit(auditRows.map(row => ({
           <label>Target month<input type="month" required value={targetMonth} onChange={e => setTargetMonth(e.target.value)} /></label>
           <label>Sales target (GH₵)<input type="number" min="0" step=".01" required value={targetAmount} onChange={e => setTargetAmount(e.target.value)} /></label>
           <button disabled={busy}>Save target</button></form>
-        <section className="card"><h2>Target progress — {monthName(currentMonth)}</h2>
+        <section className="card"><h2>Branch Location Target Progress — {monthName(currentMonth)}</h2>
           {targetRows.length ? targetRows.map(t => <div className="line" key={t.id}><div><BranchDetails branch={t.branches} />
             <p>Target: {cash(t.target_amount)} · Sales: {cash(t.sales)} · Progress: {t.percent.toFixed(1)}%</p>
             <div style={{ height: 10, background: '#eee', borderRadius: 8 }}><div style={{ height: 10, width: `${Math.min(100, t.percent)}%`, background: '#c69a36', borderRadius: 8 }} /></div>
