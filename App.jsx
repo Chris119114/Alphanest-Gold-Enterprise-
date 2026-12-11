@@ -40,6 +40,14 @@ function cash(n) {
   }).format(Number(n || 0));
 }
 
+function branchLocation(location) {
+  return location?.trim() || 'Location not set';
+}
+
+function branchSupervisor(name) {
+  return name?.trim() || 'Not assigned';
+}
+
 function getWeekRange(dateString) {
   const date = new Date(`${dateString}T00:00:00`);
   const day = date.getDay();
@@ -68,7 +76,6 @@ function getMonthRange(month) {
   const [year, monthNumber] = month.split('-').map(Number);
 
   const start = `${year}-${String(monthNumber).padStart(2, '0')}-01`;
-
   const lastDay = new Date(year, monthNumber, 0).getDate();
 
   const end = `${year}-${String(monthNumber).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
@@ -123,6 +130,8 @@ function getBranchPerformance(branches, rows) {
     return {
       id: branch.id,
       name: branch.name,
+      location: branch.location,
+      supervisor_name: branch.supervisor_name,
       value: branchRows.reduce(
         (sum, row) => sum + Number(row.sales_amount || 0),
         0
@@ -132,6 +141,20 @@ function getBranchPerformance(branches, rows) {
       pounds: totalBusinessPounds(branchRows)
     };
   }).sort((a, b) => b.value - a.value);
+}
+
+function BranchDetails({ name, location, supervisor }) {
+  return (
+    <div style={{ display: 'grid', gap: 3 }}>
+      <strong>{name || 'Branch'}</strong>
+      <small style={{ color: '#64748b' }}>
+        Location: {branchLocation(location)}
+      </small>
+      <small style={{ color: '#64748b' }}>
+        Supervisor: {branchSupervisor(supervisor)}
+      </small>
+    </div>
+  );
 }
 
 function PerformanceChart({ items }) {
@@ -145,17 +168,38 @@ function PerformanceChart({ items }) {
   }
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div style={{ display: 'grid', gap: 18 }}>
       {items.map((item, index) => (
         <div key={item.id}>
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',
+            alignItems: 'flex-start',
             gap: 10,
-            marginBottom: 6
+            marginBottom: 7
           }}>
-            <strong>{index + 1}. {item.name}</strong>
-            <strong>{cash(item.value)}</strong>
+            <div style={{ minWidth: 0 }}>
+              <div>
+                <b>{index + 1}. {item.name}</b>
+              </div>
+              <small style={{
+                display: 'block',
+                color: '#64748b',
+                marginTop: 3
+              }}>
+                Location: {branchLocation(item.location)}
+              </small>
+              <small style={{
+                display: 'block',
+                color: '#64748b'
+              }}>
+                Supervisor: {branchSupervisor(item.supervisor_name)}
+              </small>
+            </div>
+
+            <strong style={{ whiteSpace: 'nowrap' }}>
+              {cash(item.value)}
+            </strong>
           </div>
 
           <div style={{
@@ -185,18 +229,27 @@ function PerformanceTable({ items }) {
         <thead>
           <tr>
             <th>Rank</th>
-            <th>Branch</th>
+            <th>Branch details</th>
             <th>Purchase value</th>
             <th>Transactions</th>
             <th>Original weights</th>
             <th>Business pounds</th>
           </tr>
         </thead>
+
         <tbody>
           {items.map((item, index) => (
             <tr key={item.id}>
               <td>{index + 1}</td>
-              <td>{item.name}</td>
+
+              <td>
+                <BranchDetails
+                  name={item.name}
+                  location={item.location}
+                  supervisor={item.supervisor_name}
+                />
+              </td>
+
               <td>{cash(item.value)}</td>
               <td>{item.transactions}</td>
               <td>{item.weights}</td>
@@ -220,7 +273,7 @@ function LeaderboardTable({ items, ownBranchId }) {
         <thead>
           <tr>
             <th>Rank</th>
-            <th>Branch</th>
+            <th>Branch details</th>
             <th>Total sales</th>
             <th>Transactions</th>
             <th>Business pounds</th>
@@ -247,14 +300,20 @@ function LeaderboardTable({ items, ownBranchId }) {
                 </td>
 
                 <td>
-                  {item.branch_name}
+                  <BranchDetails
+                    name={item.branch_name}
+                    location={item.location}
+                    supervisor={item.supervisor_name}
+                  />
+
                   {isOwnBranch && (
                     <span style={{
-                      marginLeft: 8,
+                      display: 'inline-block',
+                      marginTop: 5,
                       color: '#9a7020',
                       fontSize: 12
                     }}>
-                      (Your branch)
+                      Your branch
                     </span>
                   )}
                 </td>
@@ -386,7 +445,7 @@ export default function App() {
           .order('name'),
 
         supabase.from('purchases')
-          .select('*,branches(name)')
+          .select('*,branches(name,location,supervisor_name)')
           .order('purchase_date', { ascending: false })
           .limit(500)
       ]);
@@ -620,6 +679,21 @@ export default function App() {
         }
 
         assignedBranchId = newBranch.id;
+      } else {
+        const { error: branchUpdateError } = await supabase
+          .from('branches')
+          .update({
+            supervisor_name: applicant.full_name
+          })
+          .eq('id', assignedBranchId);
+
+        if (branchUpdateError) {
+          setMessage(
+            'Could not update branch supervisor: ' +
+            branchUpdateError.message
+          );
+          return;
+        }
       }
 
       const { error } = await supabase
@@ -816,10 +890,17 @@ export default function App() {
     });
 
     return Object.entries(totals)
-      .map(([id, value]) => ({
-        name: branches.find(b => b.id === id)?.name || 'Branch',
-        value
-      }))
+      .map(([id, value]) => {
+        const branchInfo = branches.find(b => b.id === id);
+
+        return {
+          id,
+          name: branchInfo?.name || 'Branch',
+          location: branchInfo?.location,
+          supervisor_name: branchInfo?.supervisor_name,
+          value
+        };
+      })
       .sort((a, b) => b.value - a.value);
   }, [rows, branches]);
 
@@ -1237,6 +1318,15 @@ export default function App() {
         <div className="user">
           {profile.full_name || session.user.email}
           <small>{profile.role}</small>
+          {isSupervisor && (() => {
+            const own = branches.find(b => b.id === profile.branch_id);
+            return own ? (
+              <small>
+                {own.name}<br />
+                {own.location || 'Location not set'}
+              </small>
+            ) : null;
+          })()}
           <button onClick={() => supabase.auth.signOut()}>
             Sign out
           </button>
@@ -1304,9 +1394,14 @@ export default function App() {
 
             <section className="card">
               <h2>Branch sales ranking (accessible records)</h2>
+
               {ranking.length ? ranking.map((x, i) => (
-                <div className="line" key={x.name}>
-                  <b>{i + 1}. {x.name}</b>
+                <div className="line" key={x.id}>
+                  <BranchDetails
+                    name={`${i + 1}. ${x.name}`}
+                    location={x.location}
+                    supervisor={x.supervisor_name}
+                  />
                   <strong>{cash(x.value)}</strong>
                 </div>
               )) : <p>No purchase records yet.</p>}
@@ -1330,7 +1425,8 @@ export default function App() {
 
               <p>
                 Compare branch sales and converted business pounds.
-                Only branch totals are shown here.
+                Branch names, locations and supervisors are displayed
+                together. Individual purchase details remain restricted.
               </p>
 
               <div style={{
@@ -1415,9 +1511,17 @@ export default function App() {
 
               <article>
                 <small>Leading branch</small>
-                <strong>
-                  {leaderboardItems[0]?.branch_name || 'No records yet'}
-                </strong>
+                {leaderboardItems[0] ? (
+                  <div>
+                    <BranchDetails
+                      name={leaderboardItems[0].branch_name}
+                      location={leaderboardItems[0].location}
+                      supervisor={leaderboardItems[0].supervisor_name}
+                    />
+                  </div>
+                ) : (
+                  <strong>No records yet</strong>
+                )}
               </article>
 
               <article>
@@ -1434,17 +1538,16 @@ export default function App() {
               <section className="card">
                 <h2>Your branch performance</h2>
 
+                <BranchDetails
+                  name={ownBranch.branch_name}
+                  location={ownBranch.location}
+                  supervisor={ownBranch.supervisor_name}
+                />
+
                 <div className="stats">
                   <article>
-                    <small>Branch</small>
-                    <strong>{ownBranch.branch_name}</strong>
-                  </article>
-
-                  <article>
                     <small>Your position</small>
-                    <strong>
-                      #{ownBranchIndex + 1}
-                    </strong>
+                    <strong>#{ownBranchIndex + 1}</strong>
                   </article>
 
                   <article>
@@ -1472,6 +1575,8 @@ export default function App() {
                   items={leaderboardItems.map(item => ({
                     id: item.branch_id,
                     name: item.branch_name,
+                    location: item.location,
+                    supervisor_name: item.supervisor_name,
                     value: Number(item.total_sales || 0)
                   }))}
                 />
@@ -1551,10 +1656,11 @@ export default function App() {
               <h2>Saved branches</h2>
               {visibleBranches.map(x => (
                 <div className="line" key={x.id}>
-                  <b>{x.name}</b>
-                  <span>
-                    {x.supervisor_name} · {x.location || 'No location'}
-                  </span>
+                  <BranchDetails
+                    name={x.name}
+                    location={x.location}
+                    supervisor={x.supervisor_name}
+                  />
                 </div>
               ))}
             </section>
@@ -1575,9 +1681,14 @@ export default function App() {
                   Branch
                   <input
                     readOnly
-                    value={
-                      branches.find(b => b.id === profile.branch_id)?.name || ''
-                    }
+                    value={(() => {
+                      const own = branches.find(
+                        b => b.id === profile.branch_id
+                      );
+                      return own
+                        ? `${own.name} — ${branchLocation(own.location)} — ${branchSupervisor(own.supervisor_name)}`
+                        : '';
+                    })()}
                   />
                 </label>
               ) : (
@@ -1594,7 +1705,7 @@ export default function App() {
                     <option value="">Choose branch</option>
                     {branches.filter(x => x.active).map(x => (
                       <option key={x.id} value={x.id}>
-                        {x.name} — {x.supervisor_name}
+                        {x.name} — {x.location || 'Location not set'} — {x.supervisor_name || 'Not assigned'}
                       </option>
                     ))}
                   </select>
@@ -1745,20 +1856,28 @@ export default function App() {
 
                 <article>
                   <small>Leading branch</small>
-                  <strong>
-                    {weeklyLeader?.value > 0
-                      ? weeklyLeader.name
-                      : 'No leading branch yet'}
-                  </strong>
+                  {weeklyLeader?.value > 0 ? (
+                    <BranchDetails
+                      name={weeklyLeader.name}
+                      location={weeklyLeader.location}
+                      supervisor={weeklyLeader.supervisor_name}
+                    />
+                  ) : (
+                    <strong>No leading branch yet</strong>
+                  )}
                 </article>
 
                 <article>
                   <small>Lowest-performing branch</small>
-                  <strong>
-                    {weeklyLowest?.value > 0
-                      ? weeklyLowest.name
-                      : 'No purchases recorded'}
-                  </strong>
+                  {weeklyLowest?.value > 0 ? (
+                    <BranchDetails
+                      name={weeklyLowest.name}
+                      location={weeklyLowest.location}
+                      supervisor={weeklyLowest.supervisor_name}
+                    />
+                  ) : (
+                    <strong>No purchases recorded</strong>
+                  )}
                 </article>
               </div>
             </section>
@@ -1809,20 +1928,28 @@ export default function App() {
 
                 <article>
                   <small>Leading branch</small>
-                  <strong>
-                    {monthlyLeader?.value > 0
-                      ? monthlyLeader.name
-                      : 'No leading branch yet'}
-                  </strong>
+                  {monthlyLeader?.value > 0 ? (
+                    <BranchDetails
+                      name={monthlyLeader.name}
+                      location={monthlyLeader.location}
+                      supervisor={monthlyLeader.supervisor_name}
+                    />
+                  ) : (
+                    <strong>No leading branch yet</strong>
+                  )}
                 </article>
 
                 <article>
                   <small>Lowest-performing branch</small>
-                  <strong>
-                    {monthlyLowest?.value > 0
-                      ? monthlyLowest.name
-                      : 'No purchases recorded'}
-                  </strong>
+                  {monthlyLowest?.value > 0 ? (
+                    <BranchDetails
+                      name={monthlyLowest.name}
+                      location={monthlyLowest.location}
+                      supervisor={monthlyLowest.supervisor_name}
+                    />
+                  ) : (
+                    <strong>No purchases recorded</strong>
+                  )}
                 </article>
               </div>
 
@@ -1954,7 +2081,7 @@ function Table({ rows }) {
       <table>
         <thead>
           <tr>
-            <th>Branch</th>
+            <th>Branch details</th>
             <th>Purchase date</th>
             <th>Submitted</th>
             <th>Value</th>
@@ -1962,14 +2089,23 @@ function Table({ rows }) {
             <th>Business pounds</th>
           </tr>
         </thead>
+
         <tbody>
           {rows.map(x => (
             <tr key={x.id}>
-              <td>{x.branches?.name || '—'}</td>
+              <td>
+                <BranchDetails
+                  name={x.branches?.name}
+                  location={x.branches?.location}
+                  supervisor={x.branches?.supervisor_name}
+                />
+              </td>
+
               <td>{x.purchase_date}</td>
               <td>{x.submission_date}</td>
               <td>{cash(x.sales_amount)}</td>
               <td>{x.gold_weight} {x.weight_unit}</td>
+
               <td>
                 <b>
                   {formatPounds(
