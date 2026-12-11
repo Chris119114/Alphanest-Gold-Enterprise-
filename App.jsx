@@ -814,14 +814,23 @@ setAudit(auditRows.map(row => ({
         )}
       </section>}
 
-      {tab === 'Approvals' && isAdmin && <section className="card"><h2>Supervisor applications</h2>
-        {pending.length ? pending.map(a => <div className="card" key={a.id}><h3>{a.full_name}</h3>
-          <p>Email: {a.email} · Phone: {a.phone}</p><p>Branch: {a.requested_branch_name || branches.find(b => b.id === a.requested_branch_id)?.name || 'Not specified'}</p>
-          <button disabled={busy} onClick={() => approveSupervisor(a)}>Approve</button>{' '}
-          <button className="light" disabled={busy} onClick={() => rejectSupervisor(a)}>Reject</button>
-        </div>) : <p>No pending applications.</p>}
+      
+      {tab === 'Approvals' && isAdmin && <section className="card">
+        <h2>Branch Supervisor Applications</h2>
+        {pending.length ? pending.map(a => (
+          <div className="card" key={a.id}>
+            <h3>{a.full_name}</h3>
+            <p>Email: {a.email} · Phone: {a.phone}</p>
+            <p>
+              Branch Location: {a.requested_branch_name || branches.find(b => b.id === a.requested_branch_id)?.location || 'Not specified'}
+            </p>
+            <button disabled={busy} onClick={() => approveSupervisor(a)}>Approve</button>{' '}
+            <button className="light" disabled={busy} onClick={() => rejectSupervisor(a)}>Reject</button>
+          </div>
+        )) : <p>No pending branch supervisor applications.</p>}
       </section>}
       <footer>Alpha Nest Gold Enterprise · Internal management system</footer>
     </main>
   </div>;
 }
+
