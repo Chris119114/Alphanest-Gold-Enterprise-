@@ -144,7 +144,7 @@ export default function App() {
   const conversion = toBusinessPounds(purchase.gold_weight, purchase.weight_unit);
 
   useEffect(() => {
-    if (!session || !profile || !canSeeLeaderboard || tab !== 'Leaderboard') return;
+    if (!session || !profile || !canSeeLeaderboard || (tab !== 'Leaderboard' && tab !== 'Dashboard')) return;
     let cancelled = false;
     (async () => {
       setLeaderboardLoading(true);
@@ -483,6 +483,66 @@ setAudit(auditRows.map(row => ({
       {message && <p className="message">{message}</p>}{busy && <p>Loading...</p>}
 
       
+        <section className="card">
+          <h2>Branch Sales Comparison</h2>
+          <p>Company-wide branch performance for {range.start} to {range.end}.</p>
+
+          {leaderboardLoading ? (
+            <p>Loading branch comparison...</p>
+          ) : leaderboardItems.length ? (
+            <div style={{ display: 'grid', gap: 20 }}>
+              {leaderboardItems.map(item => {
+                const maxSales = Math.max(
+                  ...leaderboardItems.map(b => Number(b.total_sales || 0)),
+                  1
+                );
+
+                const percentage = Math.min(
+                  100,
+                  (Number(item.total_sales || 0) / maxSales) * 100
+                );
+
+                return (
+                  <div key={item.branch_id}>
+                    <div style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      flexWrap: 'wrap',
+                      marginBottom: 7
+                    }}>
+                      <strong>{item.location || item.branch_name}</strong>
+                      <strong>{cash(item.total_sales)}</strong>
+                    </div>
+
+                    <div style={{
+                      height: 14,
+                      background: '#e8e2d5',
+                      borderRadius: 10,
+                      overflow: 'hidden'
+                    }}>
+                      <div style={{
+                        height: '100%',
+                        width: `${percentage}%`,
+                        background: 'linear-gradient(90deg, #a77b20, #e7c66c)',
+                        borderRadius: 10
+                      }} />
+                    </div>
+
+                    <small>
+                      {Number(item.transactions || 0)} transactions
+                      {' · '}
+                      {pounds(item.total_business_pounds)} business pounds
+                    </small>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p>No branch comparison data available for this period.</p>
+          )}
+        </section>
+
       {tab === 'Dashboard' && <>
         <div className="stats">
           <Stat label="Active branches" value={branches.filter(b => b.active).length} />
