@@ -5,10 +5,6 @@ import { supabase, configured } from './supabase';
 const today = new Date().toISOString().slice(0, 10);
 const currentMonth = today.slice(0, 7);
 
-// Alpha Nest business conversion standard.
-// Carat: 40 = 1 business pound.
-// Gram: 8 = 1 business pound.
-// Ounces are treated as troy ounces.
 const units = [
   'Carat (C.T.)',
   'Grams',
@@ -30,9 +26,7 @@ function toBusinessPounds(weight, unit) {
     'Kilograms': 1000
   };
 
-  const grams = value * (gramsPerUnit[unit] || 0);
-
-  return grams / 8;
+  return value * (gramsPerUnit[unit] || 0) / 8;
 }
 
 function formatPounds(value) {
@@ -292,49 +286,53 @@ export default function App() {
 
     setBusy(true);
 
-    const [p, b, r] = await Promise.all([
-      supabase.from('profiles')
-        .select('*')
-        .eq('id', session.user.id)
-        .maybeSingle(),
+    try {
+      const [p, b, r] = await Promise.all([
+        supabase.from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .maybeSingle(),
 
-      supabase.from('branches')
-        .select('*')
-        .order('name'),
+        supabase.from('branches')
+          .select('*')
+          .order('name'),
 
-      supabase.from('purchases')
-        .select('*,branches(name)')
-        .order('purchase_date', { ascending: false })
-        .limit(500)
-    ]);
+        supabase.from('purchases')
+          .select('*,branches(name)')
+          .order('purchase_date', { ascending: false })
+          .limit(500)
+      ]);
 
-    if (p.error || b.error || r.error) {
-      setMessage(
-        [p.error, b.error, r.error]
-          .filter(Boolean)
-          .map(x => x.message)
-          .join(' · ')
-      );
+      if (p.error || b.error || r.error) {
+        setMessage(
+          [p.error, b.error, r.error]
+            .filter(Boolean)
+            .map(x => x.message)
+            .join(' · ')
+        );
+      }
+
+      setProfile(p.data);
+      setBranches(b.data || []);
+      setRows(r.data || []);
+
+      if (p.data?.role === 'admin') {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('approval_status', 'pending')
+          .order('created_at', { ascending: true });
+
+        setPending(data || []);
+        if (error) setMessage(error.message);
+      } else {
+        setPending([]);
+      }
+    } catch (error) {
+      setMessage('Could not load records: ' + error.message);
+    } finally {
+      setBusy(false);
     }
-
-    setProfile(p.data);
-    setBranches(b.data || []);
-    setRows(r.data || []);
-
-    if (p.data?.role === 'admin') {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('approval_status', 'pending')
-        .order('created_at', { ascending: true });
-
-      setPending(data || []);
-      if (error) setMessage(error.message);
-    } else {
-      setPending([]);
-    }
-
-    setBusy(false);
   }
 
   async function login(e) {
@@ -342,26 +340,35 @@ export default function App() {
     setBusy(true);
     setMessage('');
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
 
-    setMessage(error?.message || 'Signed in successfully.');
-    setBusy(false);
+      setMessage(error?.message || 'Signed in successfully.');
+    } catch (error) {
+      setMessage('Login connection error: ' + error.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function loadSignupBranches() {
-    const { data, error } = await supabase.rpc(
-      'get_active_branches_for_signup'
-    );
+    try {
+      const { data, error } = await supabase.rpc(
+        'get_active_branches_for_signup'
+      );
 
-    if (error) {
-      setMessage(error.message);
-      return;
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+
+      setBranches(data || []);
+    } catch (error) {
+      setMessage('Could not load branches: ' + error.message);
     }
-
-    setBranches(data || []);
   }
 
   async function registerSupervisor(e) {
@@ -396,44 +403,48 @@ export default function App() {
 
     setBusy(true);
 
-    const metadata = {
-      full_name: registration.full_name.trim(),
-      phone: registration.phone.trim(),
-      requested_branch_id:
-        registration.branch_choice === 'existing'
-          ? registration.requested_branch_id
-          : '',
-      requested_branch_name:
-        registration.branch_choice === 'new'
-          ? registration.requested_branch_name.trim()
-          : '',
-      requested_location:
-        registration.branch_choice === 'new'
-          ? registration.requested_location.trim()
-          : ''
-    };
+    try {
+      const metadata = {
+        full_name: registration.full_name.trim(),
+        phone: registration.phone.trim(),
+        requested_branch_id:
+          registration.branch_choice === 'existing'
+            ? registration.requested_branch_id
+            : '',
+        requested_branch_name:
+          registration.branch_choice === 'new'
+            ? registration.requested_branch_name.trim()
+            : '',
+        requested_location:
+          registration.branch_choice === 'new'
+            ? registration.requested_location.trim()
+            : ''
+      };
 
-    const { data, error } = await supabase.auth.signUp({
-      email: registration.email.trim(),
-      password: registration.password,
-      options: { data: metadata }
-    });
+      const { data, error } = await supabase.auth.signUp({
+        email: registration.email.trim(),
+        password: registration.password,
+        options: { data: metadata }
+      });
 
-    if (error) {
-      setMessage(error.message);
-    } else if (data.session) {
-      setMessage(
-        'Registration submitted. Your application is awaiting admin approval.'
-      );
-      setMode('login');
-    } else {
-      setMessage(
-        'Registration submitted. Please check your email to confirm your account. Your application is awaiting admin approval.'
-      );
-      setMode('login');
+      if (error) {
+        setMessage(error.message);
+      } else if (data.session) {
+        setMessage(
+          'Registration submitted. Your application is awaiting admin approval.'
+        );
+        setMode('login');
+      } else {
+        setMessage(
+          'Registration submitted. Please check your email to confirm your account. Your application is awaiting admin approval.'
+        );
+        setMode('login');
+      }
+    } catch (error) {
+      setMessage('Registration connection error: ' + error.message);
+    } finally {
+      setBusy(false);
     }
-
-    setBusy(false);
   }
 
   async function approveSupervisor(applicant) {
@@ -444,55 +455,58 @@ export default function App() {
     setBusy(true);
     setMessage('');
 
-    let assignedBranchId = applicant.requested_branch_id;
+    try {
+      let assignedBranchId = applicant.requested_branch_id;
 
-    if (!assignedBranchId) {
-      if (!applicant.requested_branch_name) {
-        setMessage('This application has no requested branch.');
-        setBusy(false);
-        return;
+      if (!assignedBranchId) {
+        if (!applicant.requested_branch_name) {
+          setMessage('This application has no requested branch.');
+          return;
+        }
+
+        const { data: newBranch, error: branchError } = await supabase
+          .from('branches')
+          .insert({
+            name: applicant.requested_branch_name,
+            supervisor_name: applicant.full_name,
+            location: applicant.requested_location || '',
+            active: true
+          })
+          .select('id')
+          .single();
+
+        if (branchError) {
+          setMessage(branchError.message);
+          return;
+        }
+
+        assignedBranchId = newBranch.id;
       }
 
-      const { data: newBranch, error: branchError } = await supabase
-        .from('branches')
-        .insert({
-          name: applicant.requested_branch_name,
-          supervisor_name: applicant.full_name,
-          location: applicant.requested_location || '',
-          active: true
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          role: 'supervisor',
+          branch_id: assignedBranchId,
+          approval_status: 'approved'
         })
-        .select('id')
-        .single();
+        .eq('id', applicant.id);
 
-      if (branchError) {
-        setMessage(branchError.message);
-        setBusy(false);
-        return;
+      if (error) {
+        setMessage(
+          'Branch may have been created, but profile approval failed: ' +
+          error.message
+        );
+      } else {
+        setMessage('Supervisor approved successfully.');
       }
 
-      assignedBranchId = newBranch.id;
+      await load();
+    } catch (error) {
+      setMessage('Approval error: ' + error.message);
+    } finally {
+      setBusy(false);
     }
-
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        role: 'supervisor',
-        branch_id: assignedBranchId,
-        approval_status: 'approved'
-      })
-      .eq('id', applicant.id);
-
-    if (error) {
-      setMessage(
-        'Branch may have been created, but profile approval failed: ' +
-        error.message
-      );
-    } else {
-      setMessage('Supervisor approved successfully.');
-    }
-
-    await load();
-    setBusy(false);
   }
 
   async function rejectSupervisor(applicant) {
@@ -502,15 +516,19 @@ export default function App() {
 
     setBusy(true);
 
-    const { error } = await supabase
-      .from('profiles')
-      .update({ approval_status: 'rejected' })
-      .eq('id', applicant.id);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ approval_status: 'rejected' })
+        .eq('id', applicant.id);
 
-    setMessage(error?.message || 'Application rejected.');
-
-    await load();
-    setBusy(false);
+      setMessage(error?.message || 'Application rejected.');
+      await load();
+    } catch (error) {
+      setMessage('Rejection error: ' + error.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function addBranch(e) {
@@ -518,27 +536,46 @@ export default function App() {
 
     if (!isAdmin) return;
 
-    const { error } = await supabase
-      .from('branches')
-      .insert(branch);
+    setBusy(true);
 
-    setMessage(error?.message || 'Branch saved.');
+    try {
+      const { error } = await supabase
+        .from('branches')
+        .insert(branch);
 
-    if (!error) {
-      setBranch({
-        name: '',
-        supervisor_name: '',
-        location: ''
-      });
-      await load();
+      if (error) {
+        setMessage(error.message);
+      } else {
+        setMessage('Branch saved.');
+        setBranch({
+          name: '',
+          supervisor_name: '',
+          location: ''
+        });
+        await load();
+      }
+    } catch (error) {
+      setMessage('Branch connection error: ' + error.message);
+    } finally {
+      setBusy(false);
     }
   }
 
+  // Improved purchase-saving function.
   async function addPurchase(e) {
     e.preventDefault();
 
+    if (busy) return;
+
+    setMessage('');
+
+    if (!session?.user?.id) {
+      setMessage('Your session has expired. Please sign in again.');
+      return;
+    }
+
     const selectedBranch = isSupervisor
-      ? profile.branch_id
+      ? profile?.branch_id
       : purchase.branch_id;
 
     if (!selectedBranch) {
@@ -546,25 +583,57 @@ export default function App() {
       return;
     }
 
+    if (!purchase.purchase_date || !purchase.submission_date) {
+      setMessage('Please enter both dates.');
+      return;
+    }
+
     if (
-      !purchase.gold_weight ||
+      purchase.sales_amount === '' ||
+      !Number.isFinite(Number(purchase.sales_amount)) ||
+      Number(purchase.sales_amount) < 0
+    ) {
+      setMessage('Please enter a valid purchase value.');
+      return;
+    }
+
+    if (
+      purchase.gold_weight === '' ||
+      !Number.isFinite(Number(purchase.gold_weight)) ||
       Number(purchase.gold_weight) <= 0
     ) {
       setMessage('Please enter a valid gold weight.');
       return;
     }
 
-    const { error } = await supabase.from('purchases').insert({
-      ...purchase,
-      branch_id: selectedBranch,
-      sales_amount: Number(purchase.sales_amount),
-      gold_weight: Number(purchase.gold_weight),
-      created_by: session.user.id
-    });
+    if (!units.includes(purchase.weight_unit)) {
+      setMessage('Please select a valid gold weight unit.');
+      return;
+    }
 
-    setMessage(error?.message || 'Purchase saved successfully.');
+    setBusy(true);
 
-    if (!error) {
+    try {
+      const { error } = await supabase
+        .from('purchases')
+        .insert({
+          branch_id: selectedBranch,
+          purchase_date: purchase.purchase_date,
+          submission_date: purchase.submission_date,
+          sales_amount: Number(purchase.sales_amount),
+          gold_weight: Number(purchase.gold_weight),
+          weight_unit: purchase.weight_unit,
+          notes: purchase.notes || '',
+          created_by: session.user.id
+        });
+
+      if (error) {
+        setMessage('Purchase not saved: ' + error.message);
+        return;
+      }
+
+      setMessage('Purchase saved successfully!');
+
       setPurchase({
         branch_id: '',
         purchase_date: today,
@@ -576,6 +645,13 @@ export default function App() {
       });
 
       await load();
+    } catch (error) {
+      setMessage(
+        'Connection error while saving: ' +
+        (error?.message || 'Unknown error')
+      );
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -1093,7 +1169,7 @@ export default function App() {
                   />
                 </label>
 
-                <button>Save branch</button>
+                <button disabled={busy}>Save branch</button>
               </form>
             )}
 
@@ -1246,7 +1322,9 @@ export default function App() {
                 />
               </label>
 
-              <button disabled={busy}>Save purchase</button>
+              <button disabled={busy}>
+                {busy ? 'Saving purchase...' : 'Save purchase'}
+              </button>
             </form>
 
             <section className="card">
