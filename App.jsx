@@ -5,12 +5,10 @@ import { supabase, configured } from './supabase';
 const today = new Date().toISOString().slice(0, 10);
 const currentMonth = today.slice(0, 7);
 
-const cash = n =>
-  new Intl.NumberFormat('en-GH', {
-    style: 'currency',
-    currency: 'GHS'
-  }).format(Number(n || 0));
-
+// Alpha Nest business conversion standard.
+// Carat: 40 = 1 business pound.
+// Gram: 8 = 1 business pound.
+// Ounces are treated as troy ounces.
 const units = [
   'Carat (C.T.)',
   'Grams',
@@ -18,6 +16,35 @@ const units = [
   'Tola',
   'Kilograms'
 ];
+
+function toBusinessPounds(weight, unit) {
+  const value = Number(weight || 0);
+
+  if (!Number.isFinite(value) || value < 0) return 0;
+
+  const gramsPerUnit = {
+    'Carat (C.T.)': 0.2,
+    'Grams': 1,
+    'Ounces': 31.1034768,
+    'Tola': 11.6638038,
+    'Kilograms': 1000
+  };
+
+  const grams = value * (gramsPerUnit[unit] || 0);
+
+  return grams / 8;
+}
+
+function formatPounds(value) {
+  return `${Number(value || 0).toFixed(3)} lb`;
+}
+
+function cash(n) {
+  return new Intl.NumberFormat('en-GH', {
+    style: 'currency',
+    currency: 'GHS'
+  }).format(Number(n || 0));
+}
 
 function getWeekRange(dateString) {
   const date = new Date(`${dateString}T00:00:00`);
@@ -59,12 +86,21 @@ function monthName(month) {
   );
 }
 
+function totalBusinessPounds(rows) {
+  return rows.reduce(
+    (sum, row) =>
+      sum + toBusinessPounds(row.gold_weight, row.weight_unit),
+    0
+  );
+}
+
 function summarizeWeights(rows) {
   const totals = {};
 
   rows.forEach(row => {
     const unit = row.weight_unit || 'Unknown';
-    totals[unit] = (totals[unit] || 0) + Number(row.gold_weight || 0);
+    totals[unit] = (totals[unit] || 0) +
+      Number(row.gold_weight || 0);
   });
 
   return Object.entries(totals)
@@ -86,7 +122,8 @@ function getBranchPerformance(branches, rows) {
         0
       ),
       transactions: branchRows.length,
-      weights: summarizeWeights(branchRows)
+      weights: summarizeWeights(branchRows),
+      pounds: totalBusinessPounds(branchRows)
     };
   }).sort((a, b) => b.value - a.value);
 }
@@ -111,9 +148,7 @@ function PerformanceChart({ items }) {
             gap: 10,
             marginBottom: 6
           }}>
-            <strong>
-              {index + 1}. {item.name}
-            </strong>
+            <strong>{index + 1}. {item.name}</strong>
             <strong>{cash(item.value)}</strong>
           </div>
 
@@ -147,7 +182,8 @@ function PerformanceTable({ items }) {
             <th>Branch</th>
             <th>Purchase value</th>
             <th>Transactions</th>
-            <th>Gold weight by unit</th>
+            <th>Original weights</th>
+            <th>Business pounds</th>
           </tr>
         </thead>
         <tbody>
@@ -158,6 +194,7 @@ function PerformanceTable({ items }) {
               <td>{cash(item.value)}</td>
               <td>{item.transactions}</td>
               <td>{item.weights}</td>
+              <td><b>{formatPounds(item.pounds)}</b></td>
             </tr>
           ))}
         </tbody>
@@ -217,6 +254,11 @@ export default function App() {
   const isManagement = profile?.role === 'management';
   const isSupervisor = profile?.role === 'supervisor';
 
+  const convertedPurchaseWeight = toBusinessPounds(
+    purchase.gold_weight,
+    purchase.weight_unit
+  );
+
   useEffect(() => {
     if (!configured) return;
 
@@ -224,10 +266,12 @@ export default function App() {
       setSession(data.session);
     });
 
-    const { data } = supabase.auth.onAuthStateChange((_, currentSession) => {
-      setSession(currentSession);
-      setProfile(null);
-    });
+    const { data } = supabase.auth.onAuthStateChange(
+      (_, currentSession) => {
+        setSession(currentSession);
+        setProfile(null);
+      }
+    );
 
     return () => data.subscription.unsubscribe();
   }, []);
@@ -502,6 +546,14 @@ export default function App() {
       return;
     }
 
+    if (
+      !purchase.gold_weight ||
+      Number(purchase.gold_weight) <= 0
+    ) {
+      setMessage('Please enter a valid gold weight.');
+      return;
+    }
+
     const { error } = await supabase.from('purchases').insert({
       ...purchase,
       branch_id: selectedBranch,
@@ -528,13 +580,18 @@ export default function App() {
   }
 
   const total = useMemo(
-    () => rows.reduce((s, x) => s + Number(x.sales_amount), 0),
+    () => rows.reduce(
+      (s, x) => s + Number(x.sales_amount || 0),
+      0
+    ),
     [rows]
   );
 
   const month = rows
     .filter(x => x.purchase_date?.slice(0, 7) === currentMonth)
-    .reduce((s, x) => s + Number(x.sales_amount), 0);
+    .reduce((s, x) => s + Number(x.sales_amount || 0), 0);
+
+  const allTimePounds = totalBusinessPounds(rows);
 
   const ranking = useMemo(() => {
     const totals = {};
@@ -601,6 +658,9 @@ export default function App() {
     (sum, row) => sum + Number(row.sales_amount || 0),
     0
   );
+
+  const weeklyPounds = totalBusinessPounds(weeklyRows);
+  const monthlyPounds = totalBusinessPounds(monthlyRows);
 
   const weeklyLeader = weeklyPerformance[0];
   const weeklyLowest = weeklyPerformance.length
@@ -951,9 +1011,7 @@ export default function App() {
             <div className="stats">
               <article>
                 <small>Active branches</small>
-                <strong>
-                  {branches.filter(x => x.active).length}
-                </strong>
+                <strong>{branches.filter(x => x.active).length}</strong>
               </article>
 
               <article>
@@ -969,6 +1027,11 @@ export default function App() {
               <article>
                 <small>This month's purchase value</small>
                 <strong>{cash(month)}</strong>
+              </article>
+
+              <article>
+                <small>All-time business pounds</small>
+                <strong>{formatPounds(allTimePounds)}</strong>
               </article>
             </div>
 
@@ -1163,6 +1226,15 @@ export default function App() {
                 </label>
               </div>
 
+              <div className="card">
+                <small>Automatic business-pound conversion</small>
+                <h2>{formatPounds(convertedPurchaseWeight)}</h2>
+                <p>
+                  Based on your Alpha Nest conversion standard.
+                  Original weight will also be saved.
+                </p>
+              </div>
+
               <label>
                 Notes
                 <textarea
@@ -1174,7 +1246,7 @@ export default function App() {
                 />
               </label>
 
-              <button>Save purchase</button>
+              <button disabled={busy}>Save purchase</button>
             </form>
 
             <section className="card">
@@ -1207,6 +1279,11 @@ export default function App() {
                 <article>
                   <small>Weekly purchase value</small>
                   <strong>{cash(weeklyTotal)}</strong>
+                </article>
+
+                <article>
+                  <small>Weekly business pounds</small>
+                  <strong>{formatPounds(weeklyPounds)}</strong>
                 </article>
 
                 <article>
@@ -1269,6 +1346,11 @@ export default function App() {
                 </article>
 
                 <article>
+                  <small>Total business pounds</small>
+                  <strong>{formatPounds(monthlyPounds)}</strong>
+                </article>
+
+                <article>
                   <small>Transactions</small>
                   <strong>{monthlyRows.length}</strong>
                 </article>
@@ -1326,10 +1408,7 @@ export default function App() {
 
             <section className="card">
               <h2>Monthly gold weight summary</h2>
-              <p>
-                Gold weights are kept separate by unit. Different units
-                are not added together.
-              </p>
+
               {units.map(unit => {
                 const weight = monthlyRows
                   .filter(row => row.weight_unit === unit)
@@ -1345,6 +1424,11 @@ export default function App() {
                   </div>
                 );
               })}
+
+              <div className="line">
+                <b>Total converted business pounds</b>
+                <strong>{formatPounds(monthlyPounds)}</strong>
+              </div>
             </section>
 
             <section className="card">
@@ -1422,7 +1506,8 @@ function Table({ rows }) {
             <th>Purchase date</th>
             <th>Submitted</th>
             <th>Value</th>
-            <th>Weight</th>
+            <th>Original weight</th>
+            <th>Business pounds</th>
           </tr>
         </thead>
         <tbody>
@@ -1433,6 +1518,13 @@ function Table({ rows }) {
               <td>{x.submission_date}</td>
               <td>{cash(x.sales_amount)}</td>
               <td>{x.gold_weight} {x.weight_unit}</td>
+              <td>
+                <b>
+                  {formatPounds(
+                    toBusinessPounds(x.gold_weight, x.weight_unit)
+                  )}
+                </b>
+              </td>
             </tr>
           ))}
         </tbody>
