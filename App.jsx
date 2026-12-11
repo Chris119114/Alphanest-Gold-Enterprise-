@@ -590,7 +590,7 @@ setAudit(auditRows.map(row => ({
 
       {tab === 'Dashboard' && <>
         <div className="stats">
-          <Stat label="Active branches" value={branches.filter(b => b.active).length} />
+          <Stat label="Active Branch Locations" value={branches.filter(b => b.active).length} />
           <Stat label="Purchase entries loaded" value={rows.length} />
           <Stat label="All-time sales" value={cash(rows.reduce((s, r) => s + Number(r.sales_amount || 0), 0))} />
           <Stat label="This month sales" value={cash(rows.filter(r => r.purchase_date?.slice(0, 7) === currentMonth).reduce((s, r) => s + Number(r.sales_amount || 0), 0))} />
