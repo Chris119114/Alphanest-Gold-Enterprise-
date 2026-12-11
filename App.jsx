@@ -473,7 +473,8 @@ setAudit(auditRows.map(row => ({
       {['Dashboard', 'Branches', 'Purchases', 'Reports', ...(canSeeLeaderboard ? ['Leaderboard'] : []),
         ...(isManager ? ['Targets', 'Audit Trail'] : []), ...(isAdmin ? [`Approvals (${pending.length})`] : [])].map(label => {
           const name = label.startsWith('Approvals') ? 'Approvals' : label;
-          return <button key={name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>{label}</button>;
+          const displayLabel = name === 'Branches' ? 'Branch Locations' : label;
+          return <button key={name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>>{displayLabel}</button>;
         })}
       <div className="user">{profile.full_name || session.user.email}<small>{profile.role}</small>
         {isSupervisor && ownBranch && <small>{ownBranch.name}<br />{locationText(ownBranch.location)}</small>}
