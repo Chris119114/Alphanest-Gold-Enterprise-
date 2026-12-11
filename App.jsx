@@ -46,9 +46,9 @@ function getRange(period, date, month, year, from, to) {
 }
 function BranchDetails({ branch }) {
   return <div style={{ display: 'grid', gap: 3 }}>
-    <b>{branch?.name || 'Branch'}</b>
-    <small>Location: {locationText(branch?.location)}</small>
-    <small>Supervisor: {supervisorText(branch?.supervisor_name)}</small>
+    <b>{branch?.location || 'Branch Location'}</b>
+    <small>Branch Location: {locationText(branch?.location)}</small>
+    <small>Branch Supervisor: {supervisorText(branch?.supervisor_name)}</small>
   </div>;
 }
 function Stat({ label, value }) {
