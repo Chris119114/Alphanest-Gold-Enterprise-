@@ -581,9 +581,9 @@ setAudit(auditRows.map(row => ({
         <h2>Purchase audit history</h2><p>Audit records are generated automatically when purchases are created, edited or deleted.</p>
         {audit.length ? <div className="scroll"><table><thead><tr><th>When</th><th>Action</th><th>Purchase ID</th><th>Branch</th><th>Changed by</th><th>Before / after details</th></tr></thead>
           <tbody>{audit.map(a => <tr key={a.id}><td>{new Date(a.changed_at).toLocaleString()}</td><td>{a.action}</td><td>{a.purchase_id}</td>
-            <td>
+           <td>
   <strong>
-    {branches.find(b => String(b.id) === String(a.branch_id))?.name || 'Branch unavailable'}
+    {branches.find(b => String(b.id) === String(a.branch_id))?.location || 'Location unavailable'}
   </strong>
 </td>
   <strong>{a.staff_name || 'Unknown staff'}</strong>
