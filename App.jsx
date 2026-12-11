@@ -589,7 +589,7 @@ setAudit(auditRows.map(row => ({
           )}
         </section>
 
-      {tab === 'Dashboard' && <>
+      
         <div className="stats">
           <Stat label="Active Branch Locations" value={branches.filter(b => b.active).length} />
           <Stat label="Purchase entries loaded" value={rows.length} />
