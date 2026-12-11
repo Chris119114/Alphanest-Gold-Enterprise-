@@ -64,6 +64,18 @@ function getWeekRange(dateString) {
   };
 }
 
+function getMonthRange(month) {
+  const [year, monthNumber] = month.split('-').map(Number);
+
+  const start = `${year}-${String(monthNumber).padStart(2, '0')}-01`;
+
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+
+  const end = `${year}-${String(monthNumber).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+
+  return { start, end };
+}
+
 function getPreviousMonth(month) {
   const [year, monthNumber] = month.split('-').map(Number);
   const date = new Date(year, monthNumber - 2, 1);
@@ -197,6 +209,72 @@ function PerformanceTable({ items }) {
   ) : <p>No performance records available.</p>;
 }
 
+function LeaderboardTable({ items, ownBranchId }) {
+  if (!items.length) {
+    return <p>No branch performance data available.</p>;
+  }
+
+  return (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Branch</th>
+            <th>Total sales</th>
+            <th>Transactions</th>
+            <th>Business pounds</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {items.map((item, index) => {
+            const isOwnBranch = item.branch_id === ownBranchId;
+
+            return (
+              <tr
+                key={item.branch_id}
+                style={isOwnBranch ? {
+                  background: '#fff4d6',
+                  fontWeight: 'bold'
+                } : {}}
+              >
+                <td>
+                  {index === 0 ? '🥇 1' :
+                    index === 1 ? '🥈 2' :
+                    index === 2 ? '🥉 3' :
+                    index + 1}
+                </td>
+
+                <td>
+                  {item.branch_name}
+                  {isOwnBranch && (
+                    <span style={{
+                      marginLeft: 8,
+                      color: '#9a7020',
+                      fontSize: 12
+                    }}>
+                      (Your branch)
+                    </span>
+                  )}
+                </td>
+
+                <td>{cash(item.total_sales)}</td>
+                <td>{Number(item.transactions || 0)}</td>
+                <td>
+                  <b>
+                    {formatPounds(item.total_business_pounds)}
+                  </b>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -215,6 +293,12 @@ export default function App() {
 
   const [weekDate, setWeekDate] = useState(today);
   const [reportMonth, setReportMonth] = useState(currentMonth);
+
+  const [leaderboardPeriod, setLeaderboardPeriod] = useState('weekly');
+  const [leaderboardWeekDate, setLeaderboardWeekDate] = useState(today);
+  const [leaderboardMonth, setLeaderboardMonth] = useState(currentMonth);
+  const [leaderboardItems, setLeaderboardItems] = useState([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
 
   const [registration, setRegistration] = useState({
     full_name: '',
@@ -248,6 +332,9 @@ export default function App() {
   const isManagement = profile?.role === 'management';
   const isSupervisor = profile?.role === 'supervisor';
 
+  const canViewLeaderboard =
+    isAdmin || isManagement || isSupervisor;
+
   const convertedPurchaseWeight = toBusinessPounds(
     purchase.gold_weight,
     purchase.weight_unit
@@ -278,6 +365,7 @@ export default function App() {
       setBranches([]);
       setRows([]);
       setPending([]);
+      setLeaderboardItems([]);
     }
   }, [session]);
 
@@ -334,6 +422,57 @@ export default function App() {
       setBusy(false);
     }
   }
+
+  async function loadLeaderboard(startDate, endDate) {
+    if (!session || !canViewLeaderboard) return;
+
+    setLeaderboardLoading(true);
+
+    try {
+      const { data, error } = await supabase.rpc(
+        'get_branch_leaderboard',
+        {
+          p_start_date: startDate,
+          p_end_date: endDate
+        }
+      );
+
+      if (error) {
+        setMessage('Leaderboard error: ' + error.message);
+        setLeaderboardItems([]);
+        return;
+      }
+
+      setLeaderboardItems(data || []);
+    } catch (error) {
+      setMessage('Could not load leaderboard: ' + error.message);
+      setLeaderboardItems([]);
+    } finally {
+      setLeaderboardLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!session || !profile || !canViewLeaderboard ||
+        tab !== 'Leaderboard') {
+      return;
+    }
+
+    if (leaderboardPeriod === 'weekly') {
+      const range = getWeekRange(leaderboardWeekDate);
+      loadLeaderboard(range.start, range.end);
+    } else {
+      const range = getMonthRange(leaderboardMonth);
+      loadLeaderboard(range.start, range.end);
+    }
+  }, [
+    session,
+    profile,
+    tab,
+    leaderboardPeriod,
+    leaderboardWeekDate,
+    leaderboardMonth
+  ]);
 
   async function login(e) {
     e.preventDefault();
@@ -747,6 +886,34 @@ export default function App() {
     ? monthlyPerformance[monthlyPerformance.length - 1]
     : null;
 
+  const leaderboardRange = leaderboardPeriod === 'weekly'
+    ? getWeekRange(leaderboardWeekDate)
+    : getMonthRange(leaderboardMonth);
+
+  const ownBranchIndex = leaderboardItems.findIndex(
+    item => item.branch_id === profile?.branch_id
+  );
+
+  const ownBranch = ownBranchIndex >= 0
+    ? leaderboardItems[ownBranchIndex]
+    : null;
+
+  const leaderboardSalesTotal = leaderboardItems.reduce(
+    (sum, item) => sum + Number(item.total_sales || 0),
+    0
+  );
+
+  const leaderboardPoundsTotal = leaderboardItems.reduce(
+    (sum, item) =>
+      sum + Number(item.total_business_pounds || 0),
+    0
+  );
+
+  const leaderboardTransactions = leaderboardItems.reduce(
+    (sum, item) => sum + Number(item.transactions || 0),
+    0
+  );
+
   if (!configured) {
     return (
       <main className="center">
@@ -1049,6 +1216,15 @@ export default function App() {
           </button>
         ))}
 
+        {canViewLeaderboard && (
+          <button
+            className={tab === 'Leaderboard' ? 'selected' : ''}
+            onClick={() => setTab('Leaderboard')}
+          >
+            Branch Leaderboard
+          </button>
+        )}
+
         {isAdmin && (
           <button
             className={tab === 'Approvals' ? 'selected' : ''}
@@ -1127,13 +1303,17 @@ export default function App() {
             </div>
 
             <section className="card">
-              <h2>Branch sales ranking</h2>
+              <h2>Branch sales ranking (accessible records)</h2>
               {ranking.length ? ranking.map((x, i) => (
                 <div className="line" key={x.name}>
                   <b>{i + 1}. {x.name}</b>
                   <strong>{cash(x.value)}</strong>
                 </div>
               )) : <p>No purchase records yet.</p>}
+
+              <button onClick={() => setTab('Leaderboard')}>
+                View company-wide branch leaderboard
+              </button>
             </section>
 
             <section className="card">
@@ -1141,6 +1321,185 @@ export default function App() {
               <Table rows={rows.slice(0, 10)} />
             </section>
           </>
+        )}
+
+        {tab === 'Leaderboard' && canViewLeaderboard && (
+          <div>
+            <section className="card">
+              <h2>Company-wide branch performance</h2>
+
+              <p>
+                Compare branch sales and converted business pounds.
+                Only branch totals are shown here.
+              </p>
+
+              <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 10,
+                marginBottom: 18
+              }}>
+                <button
+                  className={leaderboardPeriod === 'weekly' ? '' : 'light'}
+                  onClick={() => setLeaderboardPeriod('weekly')}
+                >
+                  Weekly ranking
+                </button>
+
+                <button
+                  className={leaderboardPeriod === 'monthly' ? '' : 'light'}
+                  onClick={() => setLeaderboardPeriod('monthly')}
+                >
+                  Monthly ranking
+                </button>
+              </div>
+
+              {leaderboardPeriod === 'weekly' ? (
+                <label>
+                  Select a date within the week
+                  <input
+                    type="date"
+                    value={leaderboardWeekDate}
+                    onChange={e => setLeaderboardWeekDate(e.target.value)}
+                  />
+                </label>
+              ) : (
+                <label>
+                  Select reporting month
+                  <input
+                    type="month"
+                    value={leaderboardMonth}
+                    onChange={e => setLeaderboardMonth(e.target.value)}
+                  />
+                </label>
+              )}
+
+              <p>
+                Reporting period:{' '}
+                <b>{leaderboardRange.start}</b> to{' '}
+                <b>{leaderboardRange.end}</b>
+              </p>
+
+              <button
+                className="light"
+                disabled={leaderboardLoading}
+                onClick={() => loadLeaderboard(
+                  leaderboardRange.start,
+                  leaderboardRange.end
+                )}
+              >
+                {leaderboardLoading ? 'Refreshing...' : 'Refresh leaderboard'}
+              </button>
+            </section>
+
+            <div className="stats">
+              <article>
+                <small>Branches ranked</small>
+                <strong>{leaderboardItems.length}</strong>
+              </article>
+
+              <article>
+                <small>Company total sales</small>
+                <strong>{cash(leaderboardSalesTotal)}</strong>
+              </article>
+
+              <article>
+                <small>Company business pounds</small>
+                <strong>{formatPounds(leaderboardPoundsTotal)}</strong>
+              </article>
+
+              <article>
+                <small>Total transactions</small>
+                <strong>{leaderboardTransactions}</strong>
+              </article>
+
+              <article>
+                <small>Leading branch</small>
+                <strong>
+                  {leaderboardItems[0]?.branch_name || 'No records yet'}
+                </strong>
+              </article>
+
+              <article>
+                <small>Your branch position</small>
+                <strong>
+                  {ownBranch
+                    ? `${ownBranchIndex + 1} of ${leaderboardItems.length}`
+                    : 'Not available'}
+                </strong>
+              </article>
+            </div>
+
+            {ownBranch && (
+              <section className="card">
+                <h2>Your branch performance</h2>
+
+                <div className="stats">
+                  <article>
+                    <small>Branch</small>
+                    <strong>{ownBranch.branch_name}</strong>
+                  </article>
+
+                  <article>
+                    <small>Your position</small>
+                    <strong>
+                      #{ownBranchIndex + 1}
+                    </strong>
+                  </article>
+
+                  <article>
+                    <small>Your branch sales</small>
+                    <strong>{cash(ownBranch.total_sales)}</strong>
+                  </article>
+
+                  <article>
+                    <small>Your business pounds</small>
+                    <strong>
+                      {formatPounds(ownBranch.total_business_pounds)}
+                    </strong>
+                  </article>
+                </div>
+              </section>
+            )}
+
+            <section className="card">
+              <h2>Branch sales comparison</h2>
+
+              {leaderboardLoading ? (
+                <p>Loading branch performance...</p>
+              ) : (
+                <PerformanceChart
+                  items={leaderboardItems.map(item => ({
+                    id: item.branch_id,
+                    name: item.branch_name,
+                    value: Number(item.total_sales || 0)
+                  }))}
+                />
+              )}
+            </section>
+
+            <section className="card">
+              <h2>
+                {leaderboardPeriod === 'weekly'
+                  ? 'Weekly branch leaderboard'
+                  : 'Monthly branch leaderboard'}
+              </h2>
+
+              {leaderboardLoading ? (
+                <p>Loading leaderboard...</p>
+              ) : (
+                <LeaderboardTable
+                  items={leaderboardItems}
+                  ownBranchId={profile.branch_id}
+                />
+              )}
+            </section>
+
+            <p>
+              Ranking is based on total purchase value in GH₵.
+              Business pounds are displayed separately.
+            </p>
+          </div>
         )}
 
         {tab === 'Branches' && (
