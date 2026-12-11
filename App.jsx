@@ -206,7 +206,34 @@ export default function App() {
           supabase.from('purchase_audit_logs').select('*').order('changed_at', { ascending: false }).limit(300)
         ]);
         setTargets(t.data || []);
-        setAudit(a.data || []);
+        
+const auditRows = a.data || [];
+const staffIds = [...new Set(
+  auditRows.map(row => row.changed_by).filter(Boolean)
+)];
+
+let staffNames = {};
+
+if (staffIds.length) {
+  const { data: staffProfiles, error: staffError } = await supabase
+    .from('profiles')
+    .select('id, full_name')
+    .in('id', staffIds);
+
+  if (staffError) {
+    setMessage(staffError.message);
+  } else {
+    staffNames = Object.fromEntries(
+      (staffProfiles || []).map(person => [person.id, person.full_name])
+    );
+  }
+}
+
+setAudit(auditRows.map(row => ({
+  ...row,
+  staff_name: staffNames[row.changed_by] || 'Unknown staff'
+})));
+
         if (t.error) setMessage(t.error.message);
         if (a.error) setMessage(a.error.message);
       } else {
