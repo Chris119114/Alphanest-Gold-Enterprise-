@@ -723,11 +723,11 @@ setAudit(auditRows.map(row => ({
       </section>}
 
       {tab === 'Leaderboard' && canSeeLeaderboard && <section className="card">
-        <h2>Company-wide branch leaderboard</h2>
+        <h2>Company-wide Branch Location Leaderboard</h2>
         <p>Company totals are retrieved through the secure leaderboard function. Individual purchase details remain restricted by branch permissions.</p>
         <p>Reporting period: <b>{range.start}</b> to <b>{range.end}</b>. Change the period in Reports.</p>
-        {leaderboardLoading ? <p>Loading company-wide rankings...</p> : leaderboardItems.length ? <div className="scroll">
-          <table><thead><tr><th>Rank</th><th>Branch</th><th>Total sales</th><th>Transactions</th><th>Business pounds</th></tr></thead>
+        {leaderboardLoading ? <p>Loading Branch Location rankings...</p> : leaderboardItems.length ? <div className="scroll">
+          <table><thead><tr><th>Rank</th><th>Branch Location</th><th>Total sales</th><th>Transactions</th><th>Business pounds</th></tr></thead>
             <tbody>{leaderboardItems.map((item, i) => <tr key={item.branch_id}>
               <td>{i + 1}</td><td><BranchDetails branch={{ name: item.branch_name, location: item.location, supervisor_name: item.supervisor_name }} /></td>
               <td>{cash(item.total_sales)}</td><td>{Number(item.transactions || 0)}</td><td>{pounds(item.total_business_pounds)}</td>
