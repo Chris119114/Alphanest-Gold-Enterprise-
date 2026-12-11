@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
 
 const today = new Date().toISOString().slice(0, 10);
+const currentMonth = today.slice(0, 7);
 
 const cash = n =>
   new Intl.NumberFormat('en-GH', {
@@ -10,20 +11,179 @@ const cash = n =>
     currency: 'GHS'
   }).format(Number(n || 0));
 
-const units = ['Carat (C.T.)', 'Grams', 'Ounces', 'Tola', 'Kilograms'];
+const units = [
+  'Carat (C.T.)',
+  'Grams',
+  'Ounces',
+  'Tola',
+  'Kilograms'
+];
+
+function getWeekRange(dateString) {
+  const date = new Date(`${dateString}T00:00:00`);
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+
+  const monday = new Date(date);
+  monday.setDate(date.getDate() + diff);
+
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+
+  const format = d => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dayNumber = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dayNumber}`;
+  };
+
+  return {
+    start: format(monday),
+    end: format(sunday)
+  };
+}
+
+function getPreviousMonth(month) {
+  const [year, monthNumber] = month.split('-').map(Number);
+  const date = new Date(year, monthNumber - 2, 1);
+
+  return `${date.getFullYear()}-${String(
+    date.getMonth() + 1
+  ).padStart(2, '0')}`;
+}
+
+function monthName(month) {
+  return new Date(`${month}-01T00:00:00`).toLocaleDateString(
+    'en-GH',
+    { month: 'long', year: 'numeric' }
+  );
+}
+
+function summarizeWeights(rows) {
+  const totals = {};
+
+  rows.forEach(row => {
+    const unit = row.weight_unit || 'Unknown';
+    totals[unit] = (totals[unit] || 0) + Number(row.gold_weight || 0);
+  });
+
+  return Object.entries(totals)
+    .map(([unit, value]) => `${value.toFixed(3)} ${unit}`)
+    .join(' · ') || 'No weight records';
+}
+
+function getBranchPerformance(branches, rows) {
+  return branches.map(branch => {
+    const branchRows = rows.filter(
+      row => row.branch_id === branch.id
+    );
+
+    return {
+      id: branch.id,
+      name: branch.name,
+      value: branchRows.reduce(
+        (sum, row) => sum + Number(row.sales_amount || 0),
+        0
+      ),
+      transactions: branchRows.length,
+      weights: summarizeWeights(branchRows)
+    };
+  }).sort((a, b) => b.value - a.value);
+}
+
+function PerformanceChart({ items }) {
+  const maxValue = Math.max(
+    ...items.map(item => item.value),
+    1
+  );
+
+  if (!items.length) {
+    return <p>No branch data available.</p>;
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      {items.map((item, index) => (
+        <div key={item.id}>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: 10,
+            marginBottom: 6
+          }}>
+            <strong>
+              {index + 1}. {item.name}
+            </strong>
+            <strong>{cash(item.value)}</strong>
+          </div>
+
+          <div style={{
+            width: '100%',
+            height: 14,
+            background: '#e8e8e8',
+            borderRadius: 20,
+            overflow: 'hidden'
+          }}>
+            <div style={{
+              width: `${(item.value / maxValue) * 100}%`,
+              height: '100%',
+              background: index === 0 ? '#c69a36' : '#6c8291',
+              borderRadius: 20
+            }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PerformanceTable({ items }) {
+  return items.length ? (
+    <div className="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Branch</th>
+            <th>Purchase value</th>
+            <th>Transactions</th>
+            <th>Gold weight by unit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item, index) => (
+            <tr key={item.id}>
+              <td>{index + 1}</td>
+              <td>{item.name}</td>
+              <td>{cash(item.value)}</td>
+              <td>{item.transactions}</td>
+              <td>{item.weights}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : <p>No performance records available.</p>;
+}
 
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState('login');
   const [tab, setTab] = useState('Dashboard');
+
   const [branches, setBranches] = useState([]);
   const [rows, setRows] = useState([]);
   const [pending, setPending] = useState([]);
+
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const [weekDate, setWeekDate] = useState(today);
+  const [reportMonth, setReportMonth] = useState(currentMonth);
 
   const [registration, setRegistration] = useState({
     full_name: '',
@@ -218,7 +378,9 @@ export default function App() {
     if (error) {
       setMessage(error.message);
     } else if (data.session) {
-      setMessage('Registration submitted. Your application is awaiting admin approval.');
+      setMessage(
+        'Registration submitted. Your application is awaiting admin approval.'
+      );
       setMode('login');
     } else {
       setMessage(
@@ -371,7 +533,7 @@ export default function App() {
   );
 
   const month = rows
-    .filter(x => x.purchase_date?.slice(0, 7) === today.slice(0, 7))
+    .filter(x => x.purchase_date?.slice(0, 7) === currentMonth)
     .reduce((s, x) => s + Number(x.sales_amount), 0);
 
   const ranking = useMemo(() => {
@@ -389,6 +551,66 @@ export default function App() {
       }))
       .sort((a, b) => b.value - a.value);
   }, [rows, branches]);
+
+  const visibleBranches = isSupervisor
+    ? branches.filter(b => b.id === profile.branch_id)
+    : branches.filter(b => b.active);
+
+  const weekRange = getWeekRange(weekDate);
+
+  const weeklyRows = rows.filter(row =>
+    row.purchase_date >= weekRange.start &&
+    row.purchase_date <= weekRange.end
+  );
+
+  const weeklyPerformance = getBranchPerformance(
+    visibleBranches,
+    weeklyRows
+  );
+
+  const monthlyRows = rows.filter(
+    row => row.purchase_date?.slice(0, 7) === reportMonth
+  );
+
+  const monthlyPerformance = getBranchPerformance(
+    visibleBranches,
+    monthlyRows
+  );
+
+  const previousMonth = getPreviousMonth(reportMonth);
+
+  const previousMonthRows = rows.filter(
+    row => row.purchase_date?.slice(0, 7) === previousMonth
+  );
+
+  const monthlyTotal = monthlyRows.reduce(
+    (sum, row) => sum + Number(row.sales_amount || 0),
+    0
+  );
+
+  const previousMonthTotal = previousMonthRows.reduce(
+    (sum, row) => sum + Number(row.sales_amount || 0),
+    0
+  );
+
+  const monthlyChange = previousMonthTotal === 0
+    ? null
+    : ((monthlyTotal - previousMonthTotal) / previousMonthTotal) * 100;
+
+  const weeklyTotal = weeklyRows.reduce(
+    (sum, row) => sum + Number(row.sales_amount || 0),
+    0
+  );
+
+  const weeklyLeader = weeklyPerformance[0];
+  const weeklyLowest = weeklyPerformance.length
+    ? weeklyPerformance[weeklyPerformance.length - 1]
+    : null;
+
+  const monthlyLeader = monthlyPerformance[0];
+  const monthlyLowest = monthlyPerformance.length
+    ? monthlyPerformance[monthlyPerformance.length - 1]
+    : null;
 
   if (!configured) {
     return (
@@ -451,7 +673,9 @@ export default function App() {
         ) : (
           <form className="card form" onSubmit={registerSupervisor}>
             <h1>Supervisor Registration</h1>
-            <p>Your application must be approved by the administrator.</p>
+            <p>
+              Your application must be approved by the administrator.
+            </p>
 
             <label>
               Full name
@@ -529,8 +753,12 @@ export default function App() {
                 })}
               >
                 <option value="">Choose an option</option>
-                <option value="existing">Select an existing branch</option>
-                <option value="new">Request a new branch</option>
+                <option value="existing">
+                  Select an existing branch
+                </option>
+                <option value="new">
+                  Request a new branch
+                </option>
               </select>
             </label>
 
@@ -606,7 +834,11 @@ export default function App() {
   }
 
   if (busy && !profile) {
-    return <main className="center"><p>Loading your account...</p></main>;
+    return (
+      <main className="center">
+        <p>Loading your account...</p>
+      </main>
+    );
   }
 
   if (!profile) {
@@ -651,19 +883,13 @@ export default function App() {
         <section className="card">
           <h1>Application not approved</h1>
           <p>Please contact the administrator for more information.</p>
-          <button
-            onClick={() => supabase.auth.signOut()}
-          >
+          <button onClick={() => supabase.auth.signOut()}>
             Sign out
           </button>
         </section>
       </main>
     );
   }
-
-  const visibleBranches = isSupervisor
-    ? branches.filter(b => b.id === profile.branch_id)
-    : branches;
 
   return (
     <div className="layout">
@@ -673,7 +899,12 @@ export default function App() {
           <small>GOLD ENTERPRISE</small>
         </div>
 
-        {['Dashboard', 'Branches', 'Purchases'].map(x => (
+        {[
+          'Dashboard',
+          'Branches',
+          'Purchases',
+          'Reports'
+        ].map(x => (
           <button
             key={x}
             className={tab === x ? 'selected' : ''}
@@ -707,7 +938,9 @@ export default function App() {
             <small>COMPANY OPERATIONS</small>
             <h1>{tab}</h1>
           </div>
-          <button className="light" onClick={load}>Refresh</button>
+          <button className="light" onClick={load}>
+            Refresh
+          </button>
         </header>
 
         {message && <p className="message">{message}</p>}
@@ -951,6 +1184,180 @@ export default function App() {
           </div>
         )}
 
+        {tab === 'Reports' && (
+          <div>
+            <section className="card">
+              <h2>Weekly branch performance</h2>
+
+              <label>
+                Select a date within the week
+                <input
+                  type="date"
+                  value={weekDate}
+                  onChange={e => setWeekDate(e.target.value)}
+                />
+              </label>
+
+              <p>
+                Reporting week: <b>{weekRange.start}</b> to{' '}
+                <b>{weekRange.end}</b>
+              </p>
+
+              <div className="stats">
+                <article>
+                  <small>Weekly purchase value</small>
+                  <strong>{cash(weeklyTotal)}</strong>
+                </article>
+
+                <article>
+                  <small>Transactions</small>
+                  <strong>{weeklyRows.length}</strong>
+                </article>
+
+                <article>
+                  <small>Leading branch</small>
+                  <strong>
+                    {weeklyLeader?.value > 0
+                      ? weeklyLeader.name
+                      : 'No leading branch yet'}
+                  </strong>
+                </article>
+
+                <article>
+                  <small>Lowest-performing branch</small>
+                  <strong>
+                    {weeklyLowest?.value > 0
+                      ? weeklyLowest.name
+                      : 'No purchases recorded'}
+                  </strong>
+                </article>
+              </div>
+            </section>
+
+            <section className="card">
+              <h2>Weekly performance chart</h2>
+              <PerformanceChart items={weeklyPerformance} />
+              <p>
+                Branches are ranked by total purchase value for the
+                selected week, from highest to lowest.
+              </p>
+            </section>
+
+            <section className="card">
+              <h2>Weekly branch ranking</h2>
+              <PerformanceTable items={weeklyPerformance} />
+            </section>
+
+            <section className="card">
+              <h2>End-of-month report</h2>
+
+              <label>
+                Select reporting month
+                <input
+                  type="month"
+                  value={reportMonth}
+                  onChange={e => setReportMonth(e.target.value)}
+                />
+              </label>
+
+              <h3>{monthName(reportMonth)}</h3>
+
+              <div className="stats">
+                <article>
+                  <small>Total purchase value</small>
+                  <strong>{cash(monthlyTotal)}</strong>
+                </article>
+
+                <article>
+                  <small>Transactions</small>
+                  <strong>{monthlyRows.length}</strong>
+                </article>
+
+                <article>
+                  <small>Leading branch</small>
+                  <strong>
+                    {monthlyLeader?.value > 0
+                      ? monthlyLeader.name
+                      : 'No leading branch yet'}
+                  </strong>
+                </article>
+
+                <article>
+                  <small>Lowest-performing branch</small>
+                  <strong>
+                    {monthlyLowest?.value > 0
+                      ? monthlyLowest.name
+                      : 'No purchases recorded'}
+                  </strong>
+                </article>
+              </div>
+
+              <div className="card">
+                <h3>Previous month comparison</h3>
+                <p>
+                  Previous month ({monthName(previousMonth)}):{' '}
+                  <b>{cash(previousMonthTotal)}</b>
+                </p>
+                <p>
+                  Selected month ({monthName(reportMonth)}):{' '}
+                  <b>{cash(monthlyTotal)}</b>
+                </p>
+
+                <p>
+                  Performance change:{' '}
+                  <b>
+                    {monthlyChange === null
+                      ? 'No previous-month baseline'
+                      : `${monthlyChange >= 0 ? '+' : ''}${monthlyChange.toFixed(2)}%`}
+                  </b>
+                </p>
+              </div>
+            </section>
+
+            <section className="card">
+              <h2>Monthly performance chart</h2>
+              <PerformanceChart items={monthlyPerformance} />
+            </section>
+
+            <section className="card">
+              <h2>Monthly branch ranking</h2>
+              <PerformanceTable items={monthlyPerformance} />
+            </section>
+
+            <section className="card">
+              <h2>Monthly gold weight summary</h2>
+              <p>
+                Gold weights are kept separate by unit. Different units
+                are not added together.
+              </p>
+              {units.map(unit => {
+                const weight = monthlyRows
+                  .filter(row => row.weight_unit === unit)
+                  .reduce(
+                    (sum, row) => sum + Number(row.gold_weight || 0),
+                    0
+                  );
+
+                return (
+                  <div className="line" key={unit}>
+                    <b>{unit}</b>
+                    <strong>{weight.toFixed(3)}</strong>
+                  </div>
+                );
+              })}
+            </section>
+
+            <section className="card">
+              <h2>Monthly purchase records</h2>
+              <Table rows={monthlyRows} />
+            </section>
+
+            <button onClick={() => window.print()}>
+              Print / Save report
+            </button>
+          </div>
+        )}
+
         {tab === 'Approvals' && isAdmin && (
           <section className="card">
             <h2>Supervisor applications</h2>
@@ -965,12 +1372,17 @@ export default function App() {
                 <p>
                   Branch request: {
                     applicant.requested_branch_name ||
-                    branches.find(b => b.id === applicant.requested_branch_id)?.name ||
+                    branches.find(
+                      b => b.id === applicant.requested_branch_id
+                    )?.name ||
                     'Not specified'
                   }
                 </p>
+
                 {applicant.requested_location && (
-                  <p>Requested location: {applicant.requested_location}</p>
+                  <p>
+                    Requested location: {applicant.requested_location}
+                  </p>
                 )}
 
                 <button
