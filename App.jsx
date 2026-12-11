@@ -486,7 +486,7 @@ setAudit(auditRows.map(row => ({
         <button onClick={() => supabase.auth.signOut()}>Sign out</button></div></header>
       {message && <p className="message">{message}</p>}{busy && <p>Loading...</p>}
 
-      
+      {tab === 'Dashboard' && <>
         <section className="card">
           <h2>Monthly Branch Location Champions 🏆</h2>
           <p>Branch Location rankings based on sales from {currentMonth}-01 to {today}.</p>
