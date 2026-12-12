@@ -77,7 +77,7 @@ function Performance({ rows, branches }) {
 function PurchaseTable({ rows, canManage, onEdit, onDelete }) {
   if (!rows.length) return <p>No purchase records found.</p>;
   return <div className="scroll"><table><thead><tr>
-    <th>Branch</th><th>Purchase date</th><th>Submitted</th><th>Value</th>
+    <th>Branch Location</th><th>Purchase date</th><th>Submitted</th><th>Value</th>
     <th>Original weight</th><th>Business pounds</th>{canManage && <th>Actions</th>}
   </tr></thead><tbody>{rows.map(r => <tr key={r.id}>
     <td><BranchDetails branch={r.branches} /></td><td>{r.purchase_date}</td><td>{r.submission_date}</td>
