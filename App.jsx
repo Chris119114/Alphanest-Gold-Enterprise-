@@ -654,7 +654,7 @@ setAudit(auditRows.map(row => ({
         </section>
 
         <section className="card">
-          <h2>Monthly branch targets — {monthName(currentMonth)}</h2>
+          <h2>Monthly Branch Location Targets — {monthName(currentMonth)}</h2>
           {targetRows.length ? targetRows.map(t => <div className="line" key={t.id}>
             <div>
               <BranchDetails branch={t.branches} />
