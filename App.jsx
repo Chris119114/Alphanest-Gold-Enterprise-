@@ -482,9 +482,44 @@ setAudit(auditRows.map(row => ({
         <button onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>
     </aside>
-    <main><header><div><small>COMPANY OPERATIONS</small><h1>{tab}</h1></div>
-      <div style={{ display: 'flex', gap: 8 }}><button className="light" onClick={loadAll}>Refresh</button>
-        <button onClick={() => supabase.auth.signOut()}>Sign out</button></div></header>
+    
+<main>
+  <header>
+    <div>
+      <small>COMPANY OPERATIONS</small>
+      <h1>{tab}</h1>
+    </div>
+
+    <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      flexWrap: 'wrap'
+    }}>
+      <span style={{
+        padding: '9px 13px',
+        borderRadius: 8,
+        fontSize: 11,
+        fontWeight: 800,
+        letterSpacing: 1,
+        background: '#c69a36',
+        color: '#17120a',
+        border: '1px solid #e7c66c'
+      }}>
+        {profile.role === 'admin'
+          ? 'ADMINISTRATOR'
+          : profile.role === 'management'
+          ? 'MANAGEMENT'
+          : profile.role === 'supervisor'
+          ? 'BRANCH SUPERVISOR'
+          : 'UNASSIGNED ROLE'}
+      </span>
+
+      <button className="light" onClick={loadAll}>Refresh</button>
+      <button onClick={() => supabase.auth.signOut()}>Sign out</button>
+    </div>
+  </header>
+
       {message && <p className="message">{message}</p>}{busy && <p>Loading...</p>}
 
       {tab === 'Dashboard' && <>
