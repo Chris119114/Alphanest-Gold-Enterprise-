@@ -66,7 +66,7 @@ function Performance({ rows, branches }) {
   }).sort((a, b) => b.sales - a.sales);
   const max = Math.max(1, ...items.map(x => x.sales));
   return <div className="scroll"><table><thead><tr>
-    <th>Rank</th><th>Branch</th><th>Sales</th><th>Transactions</th><th>Business pounds</th>
+    <th>Rank</th><th>Branch Location</th><th>Sales</th><th>Transactions</th><th>Business pounds</th>
   </tr></thead><tbody>{items.map((x, i) => <tr key={x.branch.id}>
     <td>{i + 1}</td><td><BranchDetails branch={x.branch} /></td>
     <td>{cash(x.sales)}<div style={{ height: 7, background: '#eee', borderRadius: 8, marginTop: 6 }}>
