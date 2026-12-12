@@ -727,7 +727,7 @@ setAudit(auditRows.map(row => ({
           <button onClick={exportCsv}>Download Excel-compatible CSV</button>
           <button className="light" onClick={() => window.print()}>Print / Save as PDF</button>
         </div>
-        <h3>Branch performance</h3><Performance rows={filteredRows} branches={visibleBranches} />
+        <h3>Branch Location performance</h3><Performance rows={filteredRows} branches={visibleBranches} />
         <h3>Purchase records</h3><PurchaseTable rows={filteredRows} canManage={false} />
       </section>}
 
