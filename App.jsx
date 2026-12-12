@@ -450,11 +450,11 @@ setAudit(auditRows.map(row => ({
   <option value="existing">Select existing Branch Location</option>
   <option value="new">Request new Branch Location</option>
 </select></label>
-      {registration.branch_choice === 'existing' && <label>Select branch<select required value={registration.requested_branch_id} onChange={e => setRegistration({ ...registration, requested_branch_id: e.target.value })}>
-        <option value="">Choose branch</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}
+      {registration.branch_choice === 'existing' && <label>Select Branch Location<select required value={registration.requested_branch_id} onChange={e => setRegistration({ ...registration, requested_branch_id: e.target.value })}>
+        <option value="">Choose Branch Location</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}
       </select></label>}
-      {registration.branch_choice === 'new' && <><label>Requested branch name<input required value={registration.requested_branch_name} onChange={e => setRegistration({ ...registration, requested_branch_name: e.target.value })} /></label>
-        <label>Requested location<input required value={registration.requested_location} onChange={e => setRegistration({ ...registration, requested_location: e.target.value })} /></label></>}
+      {registration.branch_choice === 'new' && <><label>Requested Branch Location name<input required value={registration.requested_branch_name} onChange={e => setRegistration({ ...registration, requested_branch_name: e.target.value })} /></label>
+        <label>Requested Branch location<input required value={registration.requested_location} onChange={e => setRegistration({ ...registration, requested_location: e.target.value })} /></label></>}
       <button disabled={busy}>Submit registration</button><p>{message}</p>
       <button type="button" className="light" onClick={() => setMode('login')}>Back to sign in</button>
     </form>}
