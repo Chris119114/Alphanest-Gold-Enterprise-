@@ -522,20 +522,65 @@ async function submitGoogleSupervisorRequest(e) {
     </form>}
   </main>;
 
-  if (!profile) return <main className="center"><section className="card"><p>{message || 'Loading your account...'}</p>
-    <button onClick={() => supabase.auth.signOut()}>Sign out</button></section></main>;
-  if (!profile) return <main className="center"><section className="card"><p>{message || 'Loading your account...'}</p>
-    <button onClick={() => supabase.auth.signOut()}>Sign out</button></section></main>;
-  if (profile.approval_status !== 'approved' && profile.role === 'supervisor') return <main className="center">
-    <section className="card"><h1>{profile.approval_status === 'rejected' ? 'Application not approved' : 'Application pending'}</h1>
-      <p>{profile.approval_status === 'rejected' ? 'Please contact the administrator.' : 'Your application is awaiting administrator approval.'}</p>
-      <button onClick={loadAll}>Check status</button><button className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
-    </section></main>;
-  if (profile.approval_status !== 'approved' && profile.role === 'supervisor') return <main className="center">
-    <section className="card"><h1>{profile.approval_status === 'rejected' ? 'Application not approved' : 'Application pending'}</h1>
-      <p>{profile.approval_status === 'rejected' ? 'Please contact the administrator.' : 'Your application is awaiting administrator approval.'}</p>
-      <button onClick={loadAll}>Check status</button><button className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
-    </section></main>;
+  
+if (!profile) return <main className="center"><section className="card"><p>{message || 'Loading your account...'}</p>
+  <button onClick={() => supabase.auth.signOut()}>Sign out</button></section></main>;
+
+if (
+  profile.role === 'supervisor' &&
+  profile.approval_status === 'pending' &&
+  (!profile.phone ||
+    (!profile.requested_branch_id && !profile.requested_branch_name))
+) return <main className="center">
+  <form className="card form" onSubmit={submitGoogleSupervisorRequest}>
+    <h1>Complete Supervisor Registration</h1>
+    {profile.avatar_url && <img src={profile.avatar_url} alt="Google profile" referrerPolicy="no-referrer" style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} />}
+    <p>{profile.full_name}</p>
+    <p>{profile.email}</p>
+
+    <label>Phone number
+      <input required value={registration.phone} onChange={e => setRegistration({ ...registration, phone: e.target.value })} />
+    </label>
+
+    <label>Branch Location Request
+      <select required value={registration.branch_choice} onChange={e => setRegistration({ ...registration, branch_choice: e.target.value, requested_branch_id: '', requested_branch_name: '' })}>
+        <option value="">Choose an option</option>
+        <option value="existing">Select existing Branch Location</option>
+        <option value="new">Request new Branch Location</option>
+      </select>
+    </label>
+
+    {registration.branch_choice === 'existing' && <label>Select Branch Location
+      <select required value={registration.requested_branch_id} onChange={e => setRegistration({ ...registration, requested_branch_id: e.target.value })}>
+        <option value="">Choose Branch Location</option>
+        {branches.map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}
+      </select>
+    </label>}
+
+    {registration.branch_choice === 'new' && <>
+      <label>Requested Branch Location name
+        <input required value={registration.requested_branch_name} onChange={e => setRegistration({ ...registration, requested_branch_name: e.target.value })} />
+      </label>
+      <label>Requested Branch location
+        <input required value={registration.requested_location} onChange={e => setRegistration({ ...registration, requested_location: e.target.value })} />
+      </label>
+    </>}
+
+    <button disabled={busy}>Submit application</button>
+    <p>{message}</p>
+    <button type="button" className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
+  </form>
+</main>;
+
+if (profile.approval_status !== 'approved' && profile.role === 'supervisor') return <main className="center">
+  <section className="card">
+    <h1>{profile.approval_status === 'rejected' ? 'Application not approved' : 'Application pending'}</h1>
+    <p>{profile.approval_status === 'rejected' ? 'Please contact the administrator.' : 'Your application is awaiting administrator approval.'}</p>
+    <button onClick={loadAll}>Check status</button>
+    <button className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
+  </section>
+</main>;
+
 
   return <div className="layout">
     <aside><div className="brand">◆ <b>ALPHA NEST</b><small>GOLD ENTERPRISE</small></div>
