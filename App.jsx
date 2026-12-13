@@ -505,6 +505,13 @@ async function submitGoogleSupervisorRequest(e) {
 
   if (!profile) return <main className="center"><section className="card"><p>{message || 'Loading your account...'}</p>
     <button onClick={() => supabase.auth.signOut()}>Sign out</button></section></main>;
+  if (!profile) return <main className="center"><section className="card"><p>{message || 'Loading your account...'}</p>
+    <button onClick={() => supabase.auth.signOut()}>Sign out</button></section></main>;
+  if (profile.approval_status !== 'approved' && profile.role === 'supervisor') return <main className="center">
+    <section className="card"><h1>{profile.approval_status === 'rejected' ? 'Application not approved' : 'Application pending'}</h1>
+      <p>{profile.approval_status === 'rejected' ? 'Please contact the administrator.' : 'Your application is awaiting administrator approval.'}</p>
+      <button onClick={loadAll}>Check status</button><button className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
+    </section></main>;
   if (profile.approval_status !== 'approved' && profile.role === 'supervisor') return <main className="center">
     <section className="card"><h1>{profile.approval_status === 'rejected' ? 'Application not approved' : 'Application pending'}</h1>
       <p>{profile.approval_status === 'rejected' ? 'Please contact the administrator.' : 'Your application is awaiting administrator approval.'}</p>
