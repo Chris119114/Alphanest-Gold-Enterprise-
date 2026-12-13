@@ -25,11 +25,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK components
-        run: |
-          sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+        with:
+          packages: 'platform-tools,platforms;android-36,build-tools;36.0.0'
 
       - name: Install dependencies
         run: npm install
@@ -88,15 +85,21 @@ jobs:
               logo, (288, 288),
               method=Image.Resampling.LANCZOS
           )
+
           foreground.alpha_composite(
               icon, ((432-icon.width)//2, (432-icon.height)//2)
           )
-          foreground.save(res / "mipmap-xxxhdpi/ic_launcher_foreground.png")
+
+          foreground.save(
+              res / "mipmap-xxxhdpi/ic_launcher_foreground.png"
+          )
 
           (res / "values").mkdir(parents=True, exist_ok=True)
+
           (res / "values/colors.xml").write_text(
               '<?xml version="1.0" encoding="utf-8"?>'
-              '<resources><color name="ic_launcher_background">#101B33</color></resources>'
+              '<resources><color name="ic_launcher_background">'
+              '#101B33</color></resources>'
           )
 
           xml = '''<?xml version="1.0" encoding="utf-8"?>
@@ -107,6 +110,8 @@ jobs:
 
           (adaptive / "ic_launcher.xml").write_text(xml)
           (adaptive / "ic_launcher_round.xml").write_text(xml)
+
+          print("App icons generated successfully.")
           PY
 
       - name: Synchronize Android application
