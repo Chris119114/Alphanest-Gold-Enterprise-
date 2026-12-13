@@ -248,7 +248,26 @@ setAudit(auditRows.map(row => ({
       setMessage(`Could not load records: ${e.message}`);
     } finally { setBusy(false); }
   }
+async function loginWithGoogle() {
+  setBusy(true);
+  setMessage('');
 
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin,
+      queryParams: {
+        access_type: 'offline',
+        prompt: 'select_account'
+      }
+    }
+  });
+
+  if (error) {
+    setMessage(error.message);
+    setBusy(false);
+  }
+}
   async function login(e) {
     e.preventDefault(); setBusy(true); setMessage('');
     const { error } = await supabase.auth.signInWithPassword({ email, password });
