@@ -50,7 +50,7 @@ jobs:
 
           source = Path("assets/file_00000000f92081f49fc4074087cf2703.png")
           if not source.exists():
-              raise SystemExit("Logo not found: assets/icon-only.png")
+              raise SystemExit("Alpha Nest logo file was not found.")
 
           logo = Image.open(source).convert("RGBA")
 
@@ -69,13 +69,15 @@ jobs:
               folder.mkdir(parents=True, exist_ok=True)
 
               icon = ImageOps.contain(
-                  logo, (size, size),
+                  logo,
+                  (size, size),
                   method=Image.Resampling.LANCZOS
               )
 
               canvas = Image.new("RGBA", (size, size), (16, 27, 51, 255))
               canvas.alpha_composite(
-                  icon, ((size-icon.width)//2, (size-icon.height)//2)
+                  icon,
+                  ((size - icon.width) // 2, (size - icon.height) // 2)
               )
 
               canvas.save(folder / "ic_launcher.png")
@@ -85,45 +87,44 @@ jobs:
           adaptive.mkdir(parents=True, exist_ok=True)
 
           foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+
           icon = ImageOps.contain(
-              logo, (288, 288),
+              logo,
+              (288, 288),
               method=Image.Resampling.LANCZOS
           )
 
           foreground.alpha_composite(
-              icon, ((432-icon.width)//2, (432-icon.height)//2)
+              icon,
+              ((432 - icon.width) // 2, (432 - icon.height) // 2)
           )
 
           foreground.save(
               res / "mipmap-xxxhdpi/ic_launcher_foreground.png"
           )
 
-                    (res / "values").mkdir(parents=True, exist_ok=True)
+          (res / "values").mkdir(parents=True, exist_ok=True)
 
-duplicate_file = res / "values/ic_launcher_background.xml"
-if duplicate_file.exists():
-    duplicate_file.unlink()
-
-colors_file = res / "values/colors.xml"
-if colors_file.exists():
-    colors_file.unlink()
-
-colors_file.write_text(
-    '<?xml version="1.0" encoding="utf-8"?>'
-    '<resources><color name="ic_launcher_background">'
-    '#101B33</color></resources>'
-)
+          launcher_colors = res / "values/alpha_nest_launcher.xml"
+          launcher_colors.write_text(
+              '<?xml version="1.0" encoding="utf-8"?>'
+              '<resources>'
+              '<color name="alpha_nest_launcher_background">'
+              '#101B33'
+              '</color>'
+              '</resources>'
+          )
 
           xml = '''<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background"/>
+              <background android:drawable="@color/alpha_nest_launcher_background"/>
               <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
           </adaptive-icon>'''
 
           (adaptive / "ic_launcher.xml").write_text(xml)
           (adaptive / "ic_launcher_round.xml").write_text(xml)
 
-          print("App icons generated successfully.")
+          print("Alpha Nest Android icons generated successfully.")
           PY
 
       - name: Synchronize Android application
