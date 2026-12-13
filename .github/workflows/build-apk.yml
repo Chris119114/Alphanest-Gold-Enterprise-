@@ -8,9 +8,6 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
 
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-
     steps:
       - name: Get project files
         uses: actions/checkout@v4
@@ -26,13 +23,13 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install Android SDK components
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager --licenses
-          $ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager \
-            "platform-tools" \
-            "platforms;android-36" \
-            "build-tools;36.0.0"
+          sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install dependencies
         run: npm install
@@ -74,10 +71,12 @@ jobs:
                   logo, (size, size),
                   method=Image.Resampling.LANCZOS
               )
+
               canvas = Image.new("RGBA", (size, size), (16, 27, 51, 255))
               canvas.alpha_composite(
                   icon, ((size-icon.width)//2, (size-icon.height)//2)
               )
+
               canvas.save(folder / "ic_launcher.png")
               canvas.save(folder / "ic_launcher_round.png")
 
@@ -108,7 +107,6 @@ jobs:
 
           (adaptive / "ic_launcher.xml").write_text(xml)
           (adaptive / "ic_launcher_round.xml").write_text(xml)
-          print("Android launcher icons generated successfully.")
           PY
 
       - name: Synchronize Android application
