@@ -48,7 +48,7 @@ jobs:
           from PIL import Image, ImageOps
           from pathlib import Path
 
-          source = Path("assets/icon-only.png")
+          source = Path("assets/file_00000000f92081f49fc4074087cf2703.png")
           if not source.exists():
               raise SystemExit("Logo not found: assets/icon-only.png")
 
