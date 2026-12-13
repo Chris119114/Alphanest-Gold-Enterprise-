@@ -284,7 +284,39 @@ setAudit(auditRows.map(row => ({
     if (!error) setMode('login');
     setBusy(false);
   }
+async function submitGoogleSupervisorRequest(e) {
+  e.preventDefault();
+  setBusy(true);
+  setMessage('');
 
+  const { error } = await supabase.rpc(
+    'submit_google_supervisor_request',
+    {
+      p_phone: registration.phone.trim(),
+      p_requested_branch_id:
+        registration.branch_choice === 'existing'
+          ? registration.requested_branch_id
+          : null,
+      p_requested_branch_name:
+        registration.branch_choice === 'new'
+          ? registration.requested_branch_name.trim()
+          : null,
+      p_requested_location:
+        registration.branch_choice === 'new'
+          ? registration.requested_location.trim()
+          : null
+    }
+  );
+
+  if (error) {
+    setMessage(error.message);
+  } else {
+    setMessage('Your application has been submitted. Await Administrator approval.');
+    await loadAll();
+  }
+
+  setBusy(false);
+}
   async function approveSupervisor(applicant) {
     if (!window.confirm(`Approve ${applicant.full_name} as a supervisor?`)) return;
     setBusy(true);
