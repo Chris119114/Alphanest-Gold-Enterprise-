@@ -150,9 +150,9 @@ export default function App() {
     (async () => {
       setLeaderboardLoading(true);
       const { data, error } = await supabase.rpc('get_branch_leaderboard', {
-  p_start_date: tab === 'Dashboard' ? `${currentMonth}-01` : range.start,
-  p_end_date: tab === 'Dashboard' ? today : range.end
-});
+        p_start_date: tab === 'Dashboard' ? `${currentMonth}-01` : range.start,
+        p_end_date: tab === 'Dashboard' ? today : range.end
+      });
       if (cancelled) return;
       if (error) setMessage(`Leaderboard error: ${error.message}`);
       else setLeaderboardItems(data || []);
@@ -208,33 +208,33 @@ export default function App() {
           supabase.from('purchase_audit_logs').select('*').order('changed_at', { ascending: false }).limit(300)
         ]);
         setTargets(t.data || []);
-        
-const auditRows = a.data || [];
-const staffIds = [...new Set(
-  auditRows.map(row => row.changed_by).filter(Boolean)
-)];
 
-let staffNames = {};
+        const auditRows = a.data || [];
+        const staffIds = [...new Set(
+          auditRows.map(row => row.changed_by).filter(Boolean)
+        )];
 
-if (staffIds.length) {
-  const { data: staffProfiles, error: staffError } = await supabase
-    .from('profiles')
-    .select('id, full_name')
-    .in('id', staffIds);
+        let staffNames = {};
 
-  if (staffError) {
-    setMessage(staffError.message);
-  } else {
-    staffNames = Object.fromEntries(
-      (staffProfiles || []).map(person => [person.id, person.full_name])
-    );
-  }
-}
+        if (staffIds.length) {
+          const { data: staffProfiles, error: staffError } = await supabase
+            .from('profiles')
+            .select('id, full_name')
+            .in('id', staffIds);
 
-setAudit(auditRows.map(row => ({
-  ...row,
-  staff_name: staffNames[row.changed_by] || 'Unknown staff'
-})));
+          if (staffError) {
+            setMessage(staffError.message);
+          } else {
+            staffNames = Object.fromEntries(
+              (staffProfiles || []).map(person => [person.id, person.full_name])
+            );
+          }
+        }
+
+        setAudit(auditRows.map(row => ({
+          ...row,
+          staff_name: staffNames[row.changed_by] || 'Unknown staff'
+        })));
 
         if (t.error) setMessage(t.error.message);
         if (a.error) setMessage(a.error.message);
@@ -249,26 +249,28 @@ setAudit(auditRows.map(row => ({
       setMessage(`Could not load records: ${e.message}`);
     } finally { setBusy(false); }
   }
-async function loginWithGoogle() {
-  setBusy(true);
-  setMessage('');
 
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: {
-      redirectTo: window.location.origin,
-      queryParams: {
-        access_type: 'offline',
-        prompt: 'select_account'
+  async function loginWithGoogle() {
+    setBusy(true);
+    setMessage('');
+
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: window.location.origin,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'select_account'
+        }
       }
-    }
-  });
+    });
 
-  if (error) {
-    setMessage(error.message);
-    setBusy(false);
+    if (error) {
+      setMessage(error.message);
+      setBusy(false);
+    }
   }
-}
+
   async function login(e) {
     e.preventDefault(); setBusy(true); setMessage('');
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -304,39 +306,41 @@ async function loginWithGoogle() {
     if (!error) setMode('login');
     setBusy(false);
   }
-async function submitGoogleSupervisorRequest(e) {
-  e.preventDefault();
-  setBusy(true);
-  setMessage('');
 
-  const { error } = await supabase.rpc(
-    'submit_google_supervisor_request',
-    {
-      p_phone: registration.phone.trim(),
-      p_requested_branch_id:
-        registration.branch_choice === 'existing'
-          ? registration.requested_branch_id
-          : null,
-      p_requested_branch_name:
-        registration.branch_choice === 'new'
-          ? registration.requested_branch_name.trim()
-          : null,
-      p_requested_location:
-        registration.branch_choice === 'new'
-          ? registration.requested_location.trim()
-          : null
+  async function submitGoogleSupervisorRequest(e) {
+    e.preventDefault();
+    setBusy(true);
+    setMessage('');
+
+    const { error } = await supabase.rpc(
+      'submit_google_supervisor_request',
+      {
+        p_phone: registration.phone.trim(),
+        p_requested_branch_id:
+          registration.branch_choice === 'existing'
+            ? registration.requested_branch_id
+            : null,
+        p_requested_branch_name:
+          registration.branch_choice === 'new'
+            ? registration.requested_branch_name.trim()
+            : null,
+        p_requested_location:
+          registration.branch_choice === 'new'
+            ? registration.requested_location.trim()
+            : null
+      }
+    );
+
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setMessage('Your application has been submitted. Await Administrator approval.');
+      await loadAll();
     }
-  );
 
-  if (error) {
-    setMessage(error.message);
-  } else {
-    setMessage('Your application has been submitted. Await Administrator approval.');
-    await loadAll();
+    setBusy(false);
   }
 
-  setBusy(false);
-}
   async function approveSupervisor(applicant) {
     if (!window.confirm(`Approve ${applicant.full_name} as a supervisor?`)) return;
     setBusy(true);
@@ -419,6 +423,7 @@ async function submitGoogleSupervisorRequest(e) {
       notes: row.notes || ''
     });
     setTab('Purchases');
+    setSidebarOpen(false);
     window.scrollTo?.({ top: 0, behavior: 'smooth' });
   }
 
@@ -480,7 +485,6 @@ async function submitGoogleSupervisorRequest(e) {
 
   if (!configured) return <main className="center"><section className="card">
     <h1>Alpha Nest Gold Enterprise</h1><p>Connect Supabase using your Vercel environment variables.</p>
-
   </section></main>;
 
   if (!session) return <main className="center">
@@ -490,16 +494,16 @@ async function submitGoogleSupervisorRequest(e) {
       <label>Password<input type="password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
       <button disabled={busy}>{busy ? 'Please wait...' : 'Sign in'}</button>
 
-<button
-  type="button"
-  className="light"
-  disabled={busy}
-  onClick={loginWithGoogle}
->
-  Continue with Google
-</button>
+      <button
+        type="button"
+        className="light"
+        disabled={busy}
+        onClick={loginWithGoogle}
+      >
+        Continue with Google
+      </button>
 
-<p>{message}</p>
+      <p>{message}</p>
       <button type="button" className="light" onClick={() => { setMode('register'); loadSignupBranches(); setMessage(''); }}>Register as supervisor</button>
     </form> : <form className="card form" onSubmit={registerSupervisor}>
       <h1>Supervisor Registration</h1><p>Your application requires administrator approval.</p>
@@ -509,10 +513,10 @@ async function submitGoogleSupervisorRequest(e) {
       <label>Password<input type="password" required value={registration.password} onChange={e => setRegistration({ ...registration, password: e.target.value })} /></label>
       <label>Confirm password<input type="password" required value={registration.confirm_password} onChange={e => setRegistration({ ...registration, confirm_password: e.target.value })} /></label>
       <label>Branch Location Request<select required value={registration.branch_choice} onChange={e => setRegistration({ ...registration, branch_choice: e.target.value, requested_branch_id: '', requested_branch_name: '' })}>
-  <option value="">Choose an option</option>
-  <option value="existing">Select existing Branch Location</option>
-  <option value="new">Request new Branch Location</option>
-</select></label>
+        <option value="">Choose an option</option>
+        <option value="existing">Select existing Branch Location</option>
+        <option value="new">Request new Branch Location</option>
+      </select></label>
       {registration.branch_choice === 'existing' && <label>Select Branch Location<select required value={registration.requested_branch_id} onChange={e => setRegistration({ ...registration, requested_branch_id: e.target.value })}>
         <option value="">Choose Branch Location</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}
       </select></label>}
@@ -523,152 +527,185 @@ async function submitGoogleSupervisorRequest(e) {
     </form>}
   </main>;
 
-  
-if (!profile) return <main className="center"><section className="card"><p>{message || 'Loading your account...'}</p>
-  <button onClick={() => supabase.auth.signOut()}>Sign out</button></section></main>;
+  if (!profile) return <main className="center"><section className="card"><p>{message || 'Loading your account...'}</p>
+    <button onClick={() => supabase.auth.signOut()}>Sign out</button></section></main>;
 
-if (
-  profile.role === 'supervisor' &&
-  profile.approval_status === 'pending' &&
-  (!profile.phone ||
-    (!profile.requested_branch_id && !profile.requested_branch_name))
-) return <main className="center">
-  <form className="card form" onSubmit={submitGoogleSupervisorRequest}>
-    <h1>Complete Supervisor Registration</h1>
-    {profile.avatar_url && <img src={profile.avatar_url} alt="Google profile" referrerPolicy="no-referrer" style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} />}
-    <p>{profile.full_name}</p>
-    <p>{profile.email}</p>
+  if (
+    profile.role === 'supervisor' &&
+    profile.approval_status === 'pending' &&
+    (!profile.phone ||
+      (!profile.requested_branch_id && !profile.requested_branch_name))
+  ) return <main className="center">
+    <form className="card form" onSubmit={submitGoogleSupervisorRequest}>
+      <h1>Complete Supervisor Registration</h1>
+      {profile.avatar_url && <img src={profile.avatar_url} alt="Google profile" referrerPolicy="no-referrer" style={{ width: 80, height: 80, borderRadius: '50%', objectFit: 'cover' }} />}
+      <p>{profile.full_name}</p>
+      <p>{profile.email}</p>
 
-    <label>Phone number
-      <input required value={registration.phone} onChange={e => setRegistration({ ...registration, phone: e.target.value })} />
-    </label>
-
-    <label>Branch Location Request
-      <select required value={registration.branch_choice} onChange={e => setRegistration({ ...registration, branch_choice: e.target.value, requested_branch_id: '', requested_branch_name: '' })}>
-        <option value="">Choose an option</option>
-        <option value="existing">Select existing Branch Location</option>
-        <option value="new">Request new Branch Location</option>
-      </select>
-    </label>
-
-    {registration.branch_choice === 'existing' && <label>Select Branch Location
-      <select required value={registration.requested_branch_id} onChange={e => setRegistration({ ...registration, requested_branch_id: e.target.value })}>
-        <option value="">Choose Branch Location</option>
-        {branches.map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}
-      </select>
-    </label>}
-
-    {registration.branch_choice === 'new' && <>
-      <label>Requested Branch Location name
-        <input required value={registration.requested_branch_name} onChange={e => setRegistration({ ...registration, requested_branch_name: e.target.value })} />
+      <label>Phone number
+        <input required value={registration.phone} onChange={e => setRegistration({ ...registration, phone: e.target.value })} />
       </label>
-      <label>Requested Branch location
-        <input required value={registration.requested_location} onChange={e => setRegistration({ ...registration, requested_location: e.target.value })} />
+
+      <label>Branch Location Request
+        <select required value={registration.branch_choice} onChange={e => setRegistration({ ...registration, branch_choice: e.target.value, requested_branch_id: '', requested_branch_name: '' })}>
+          <option value="">Choose an option</option>
+          <option value="existing">Select existing Branch Location</option>
+          <option value="new">Request new Branch Location</option>
+        </select>
       </label>
-    </>}
 
-    <button disabled={busy}>Submit application</button>
-    <p>{message}</p>
-    <button type="button" className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
-  </form>
-</main>;
+      {registration.branch_choice === 'existing' && <label>Select Branch Location
+        <select required value={registration.requested_branch_id} onChange={e => setRegistration({ ...registration, requested_branch_id: e.target.value })}>
+          <option value="">Choose Branch Location</option>
+          {branches.map(b => <option key={b.id} value={b.id}>{b.name} — {b.location}</option>)}
+        </select>
+      </label>}
 
-if (profile.approval_status !== 'approved' && profile.role === 'supervisor') return <main className="center">
-  <section className="card">
-    <h1>{profile.approval_status === 'rejected' ? 'Application not approved' : 'Application pending'}</h1>
-    <p>{profile.approval_status === 'rejected' ? 'Please contact the administrator.' : 'Your application is awaiting administrator approval.'}</p>
-    <button onClick={loadAll}>Check status</button>
-    <button className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
-  </section>
-</main>;
+      {registration.branch_choice === 'new' && <>
+        <label>Requested Branch Location name
+          <input required value={registration.requested_branch_name} onChange={e => setRegistration({ ...registration, requested_branch_name: e.target.value })} />
+        </label>
+        <label>Requested Branch location
+          <input required value={registration.requested_location} onChange={e => setRegistration({ ...registration, requested_location: e.target.value })} />
+        </label>
+      </>}
 
+      <button disabled={busy}>Submit application</button>
+      <p>{message}</p>
+      <button type="button" className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
+    </form>
+  </main>;
+
+  if (profile.approval_status !== 'approved' && profile.role === 'supervisor') return <main className="center">
+    <section className="card">
+      <h1>{profile.approval_status === 'rejected' ? 'Application not approved' : 'Application pending'}</h1>
+      <p>{profile.approval_status === 'rejected' ? 'Please contact the administrator.' : 'Your application is awaiting administrator approval.'}</p>
+      <button onClick={loadAll}>Check status</button>
+      <button className="light" onClick={() => supabase.auth.signOut()}>Sign out</button>
+    </section>
+  </main>;
 
   return <div className="layout">
-    <aside><div className="brand">◆ <b>ALPHA NEST</b><small>GOLD ENTERPRISE</small></div>
+
+    <div
+      className={`sidebar-overlay ${sidebarOpen ? 'active' : ''}`}
+      onClick={() => setSidebarOpen(false)}
+    />
+
+    <aside className={sidebarOpen ? 'mobile-open' : ''}>
+      <button
+        type="button"
+        className="mobile-close"
+        onClick={() => setSidebarOpen(false)}
+      >
+        ✕ Close menu
+      </button>
+
+      <div className="brand">◆ <b>ALPHA NEST</b><small>GOLD ENTERPRISE</small></div>
+
       {['Dashboard', 'Branches', 'Purchases', 'Reports', ...(canSeeLeaderboard ? ['Leaderboard'] : []),
         ...(isManager ? ['Targets', 'Audit Trail'] : []), ...(isAdmin ? [`Approvals (${pending.length})`] : [])].map(label => {
           const name = label.startsWith('Approvals') ? 'Approvals' : label;
           const displayLabel = name === 'Branches' ? 'Branch Locations' : label;
-          return <button key={name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>>{displayLabel}</button>;
+          return <button
+            key={name}
+            className={tab === name ? 'selected' : ''}
+            onClick={() => {
+              setTab(name);
+              setSidebarOpen(false);
+            }}
+          >{displayLabel}</button>;
         })}
+
       <div className="user">
-  {profile.avatar_url && (
-    <img
-      src={profile.avatar_url}
-      alt="Profile"
-      referrerPolicy="no-referrer"
-      style={{
-        width: 55,
-        height: 55,
-        borderRadius: '50%',
-        objectFit: 'cover',
-        marginBottom: 10,
-        border: '2px solid #c69a36'
-      }}
-    />
-  )}
+        {profile.avatar_url && (
+          <img
+            src={profile.avatar_url}
+            alt="Profile"
+            referrerPolicy="no-referrer"
+            style={{
+              width: 55,
+              height: 55,
+              borderRadius: '50%',
+              objectFit: 'cover',
+              marginBottom: 10,
+              border: '2px solid #c69a36'
+            }}
+          />
+        )}
 
-  {profile.full_name || session.user.email}
+        {profile.full_name || session.user.email}
 
-  <small>
-    {profile.role === 'admin'
-      ? 'Administrator'
-      : profile.role === 'supervisor'
-      ? 'Branch Supervisor'
-      : profile.role === 'management'
-      ? 'Management'
-      : profile.role}
-  </small>
+        <small>
+          {profile.role === 'admin'
+            ? 'Administrator'
+            : profile.role === 'supervisor'
+            ? 'Branch Supervisor'
+            : profile.role === 'management'
+            ? 'Management'
+            : profile.role}
+        </small>
 
-  {isSupervisor && ownBranch && (
-    <small>
-      {ownBranch.name}<br />
-      {locationText(ownBranch.location)}
-    </small>
-  )}
+        {isSupervisor && ownBranch && (
+          <small>
+            {ownBranch.name}<br />
+            {locationText(ownBranch.location)}
+          </small>
+        )}
 
-  <button onClick={() => supabase.auth.signOut()}>
-    Sign out
-  </button>
-</div>
+        <button onClick={() => supabase.auth.signOut()}>
+          Sign out
+        </button>
+      </div>
     </aside>
-    
-<main>
-  <header>
-    <div>
-      <small>COMPANY OPERATIONS</small>
-      <h1>{tab}</h1>
-    </div>
 
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: 8,
-      flexWrap: 'wrap'
-    }}>
-      <span style={{
-        padding: '9px 13px',
-        borderRadius: 8,
-        fontSize: 11,
-        fontWeight: 800,
-        letterSpacing: 1,
-        background: '#c69a36',
-        color: '#17120a',
-        border: '1px solid #e7c66c'
-      }}>
-        {profile.role === 'admin'
-          ? 'ADMINISTRATOR'
-          : profile.role === 'management'
-          ? 'MANAGEMENT'
-          : profile.role === 'supervisor'
-          ? 'BRANCH SUPERVISOR'
-          : 'UNASSIGNED ROLE'}
-      </span>
+    <main>
+      <header>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            type="button"
+            className="mobile-menu-toggle"
+            aria-label="Open navigation menu"
+            onClick={() => setSidebarOpen(true)}
+          >
+            ☰
+          </button>
 
-      <button className="light" onClick={loadAll}>Refresh</button>
-      <button onClick={() => supabase.auth.signOut()}>Sign out</button>
-    </div>
-  </header>
+          <div>
+            <small>COMPANY OPERATIONS</small>
+            <h1>{tab}</h1>
+          </div>
+        </div>
+
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          flexWrap: 'wrap'
+        }}>
+          <span style={{
+            padding: '9px 13px',
+            borderRadius: 8,
+            fontSize: 11,
+            fontWeight: 800,
+            letterSpacing: 1,
+            background: '#c69a36',
+            color: '#17120a',
+            border: '1px solid #e7c66c'
+          }}>
+            {profile.role === 'admin'
+              ? 'ADMINISTRATOR'
+              : profile.role === 'management'
+              ? 'MANAGEMENT'
+              : profile.role === 'supervisor'
+              ? 'BRANCH SUPERVISOR'
+              : 'UNASSIGNED ROLE'}
+          </span>
+
+          <button className="light" onClick={loadAll}>Refresh</button>
+          <button onClick={() => supabase.auth.signOut()}>Sign out</button>
+        </div>
+      </header>
 
       {message && <p className="message">{message}</p>}{busy && <p>Loading...</p>}
 
@@ -775,7 +812,6 @@ if (profile.approval_status !== 'approved' && profile.role === 'supervisor') ret
           )}
         </section>
 
-      
         <div className="stats">
           <Stat label="Active Branch Locations" value={branches.filter(b => b.active).length} />
           <Stat label="Purchase entries loaded" value={rows.length} />
@@ -857,22 +893,21 @@ if (profile.approval_status !== 'approved' && profile.role === 'supervisor') ret
         </section>
       </>}
 
-
       {tab === 'Branches' && <div className="columns">
-  {isAdmin && <form className="card form" onSubmit={addBranch}>
-    <h2>Register Branch Location</h2>
-    <label>Branch name<input required value={branchForm.name} onChange={e => setBranchForm({ ...branchForm, name: e.target.value })} /></label>
-    <label>Branch Supervisor<input required value={branchForm.supervisor_name} onChange={e => setBranchForm({ ...branchForm, supervisor_name: e.target.value })} /></label>
-    <label>Branch Location<input value={branchForm.location} onChange={e => setBranchForm({ ...branchForm, location: e.target.value })} /></label>
-    <button disabled={busy}>Save Branch Location</button>
-  </form>}
-  <section className="card">
-    <h2>Saved Branch Locations</h2>
-    {visibleBranches.map(b => <div className="line" key={b.id}>
-      <BranchDetails branch={b} />
-    </div>)}
-  </section>
-</div>}
+        {isAdmin && <form className="card form" onSubmit={addBranch}>
+          <h2>Register Branch Location</h2>
+          <label>Branch name<input required value={branchForm.name} onChange={e => setBranchForm({ ...branchForm, name: e.target.value })} /></label>
+          <label>Branch Supervisor<input required value={branchForm.supervisor_name} onChange={e => setBranchForm({ ...branchForm, supervisor_name: e.target.value })} /></label>
+          <label>Branch Location<input value={branchForm.location} onChange={e => setBranchForm({ ...branchForm, location: e.target.value })} /></label>
+          <button disabled={busy}>Save Branch Location</button>
+        </form>}
+        <section className="card">
+          <h2>Saved Branch Locations</h2>
+          {visibleBranches.map(b => <div className="line" key={b.id}>
+            <BranchDetails branch={b} />
+          </div>)}
+        </section>
+      </div>}
 
       {tab === 'Purchases' && <div className="columns">
         <form className="card form" onSubmit={savePurchase}><h2>{editingId ? 'Edit purchase record' : 'Record gold purchase'}</h2>
@@ -942,7 +977,6 @@ if (profile.approval_status !== 'approved' && profile.role === 'supervisor') ret
           </div></div>) : <p>No targets have been set for this month.</p>}</section>
       </div>}
 
-      
       {tab === 'Audit Trail' && isManager && <section className="card">
         <h2>Purchase Audit History</h2>
         <p>Audit records are generated automatically when purchases are created, edited or deleted.</p>
@@ -1010,7 +1044,6 @@ if (profile.approval_status !== 'approved' && profile.role === 'supervisor') ret
         )}
       </section>}
 
-      
       {tab === 'Approvals' && isAdmin && <section className="card">
         <h2>Branch Supervisor Applications</h2>
         {pending.length ? pending.map(a => (
@@ -1025,8 +1058,8 @@ if (profile.approval_status !== 'approved' && profile.role === 'supervisor') ret
           </div>
         )) : <p>No pending branch supervisor applications.</p>}
       </section>}
+
       <footer>Alpha Nest Gold Enterprise · Internal management system</footer>
     </main>
   </div>;
 }
-
