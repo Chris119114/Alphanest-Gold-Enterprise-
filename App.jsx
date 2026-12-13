@@ -526,11 +526,46 @@ async function submitGoogleSupervisorRequest(e) {
           const displayLabel = name === 'Branches' ? 'Branch Locations' : label;
           return <button key={name} className={tab === name ? 'selected' : ''} onClick={() => setTab(name)}>>{displayLabel}</button>;
         })}
-      <div className="user">{profile.full_name || session.user.email}
-  <small>{profile.role === 'admin' ? 'Administrator' : profile.role === 'supervisor' ? 'Branch Supervisor' : profile.role === 'management' ? 'Management' : profile.role}</small>
-        {isSupervisor && ownBranch && <small>{ownBranch.name}<br />{locationText(ownBranch.location)}</small>}
-        <button onClick={() => supabase.auth.signOut()}>Sign out</button>
-      </div>
+      <div className="user">
+  {profile.avatar_url && (
+    <img
+      src={profile.avatar_url}
+      alt="Profile"
+      referrerPolicy="no-referrer"
+      style={{
+        width: 55,
+        height: 55,
+        borderRadius: '50%',
+        objectFit: 'cover',
+        marginBottom: 10,
+        border: '2px solid #c69a36'
+      }}
+    />
+  )}
+
+  {profile.full_name || session.user.email}
+
+  <small>
+    {profile.role === 'admin'
+      ? 'Administrator'
+      : profile.role === 'supervisor'
+      ? 'Branch Supervisor'
+      : profile.role === 'management'
+      ? 'Management'
+      : profile.role}
+  </small>
+
+  {isSupervisor && ownBranch && (
+    <small>
+      {ownBranch.name}<br />
+      {locationText(ownBranch.location)}
+    </small>
+  )}
+
+  <button onClick={() => supabase.auth.signOut()}>
+    Sign out
+  </button>
+</div>
     </aside>
     
 <main>
