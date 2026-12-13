@@ -817,3 +817,165 @@ pre {
     color: black !important;
   }
 }
+
+/* =========================================
+   ALPHA NEST — DASHBOARD FINAL POLISH
+========================================= */
+
+.dashboard-welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 25px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(213, 173, 98, 0.2);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 90% 10%, rgba(213, 173, 98, 0.13), transparent 35%),
+    linear-gradient(120deg, #1b222c, #10151c);
+}
+
+.dashboard-welcome h2 {
+  margin: 8px 0;
+  color: #f4f0e8;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.dashboard-welcome p {
+  margin: 0;
+  color: #9ba5b2;
+  font-size: 13px;
+}
+
+.dashboard-date {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 16px;
+  border: 1px solid rgba(213, 173, 98, 0.2);
+  border-radius: 12px;
+  background: rgba(213, 173, 98, 0.07);
+}
+
+.dashboard-date span {
+  color: #aeb6c2;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.dashboard-date strong {
+  color: #f3dda9;
+  font-size: 14px;
+}
+
+.champion-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.champion-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid rgba(213, 173, 98, 0.15);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #202833, #151b23);
+}
+
+.champion-1 {
+  border-color: rgba(243, 221, 169, 0.5);
+  background: linear-gradient(145deg, #352c1d, #191d23);
+}
+
+.champion-medal {
+  font-size: 29px;
+}
+
+.champion-card small {
+  color: #c6a86c;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.champion-card > strong {
+  color: #f2f0eb;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.champion-card h3 {
+  margin: 4px 0;
+  color: #f3dda9;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+
+.champion-card > span:last-child {
+  color: #9ba5b2;
+  font-size: 11px;
+}
+
+.analytics-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 18px;
+  align-items: stretch;
+  margin: 20px 0;
+}
+
+.analytics-layout > * {
+  min-width: 0;
+}
+
+.stats {
+  gap: 14px;
+  margin: 20px 0;
+}
+
+@media (max-width: 900px) {
+  .analytics-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .dashboard-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 19px;
+  }
+
+  .dashboard-welcome h2 {
+    font-size: 21px;
+  }
+
+  .champion-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .champion-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 13px;
+  }
+
+  .champion-medal {
+    grid-row: span 3;
+  }
+
+  .champion-card small,
+  .champion-card > strong,
+  .champion-card h3,
+  .champion-card > span:last-child {
+    grid-column: 2;
+  }
+}
