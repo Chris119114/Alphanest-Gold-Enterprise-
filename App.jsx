@@ -228,6 +228,7 @@ export default function App() {
   const [pending, setPending] = useState([]);
   const [targets, setTargets] = useState([]);
   const [audit, setAudit] = useState([]);
+  const [branchRemovalAudit, setBranchRemovalAudit] = useState([]);
   const [leaderboardItems, setLeaderboardItems] = useState([]);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -315,6 +316,7 @@ export default function App() {
       setPending([]);
       setTargets([]);
       setAudit([]);
+      setBranchRemovalAudit([]);
       setLeaderboardItems([]);
     }
   }, [session]);
@@ -344,11 +346,15 @@ export default function App() {
       } else setPending([]);
 
       if (p.data?.role === 'admin' || p.data?.role === 'management') {
-        const [t, a] = await Promise.all([
+        const [t, a, removal] = await Promise.all([
           supabase.from('branch_sales_targets').select('*,branches(name,location,supervisor_name)').order('target_month', { ascending: false }),
-          supabase.from('purchase_audit_logs').select('*').order('changed_at', { ascending: false }).limit(300)
+          supabase.from('purchase_audit_logs').select('*').order('changed_at', { ascending: false }).limit(300),
+          supabase.from('branch_management_audit_logs').select('*').order('created_at', { ascending: false }).limit(300)
         ]);
+
         setTargets(t.data || []);
+        setBranchRemovalAudit(removal.data || []);
+
         const auditRows = a.data || [];
         const staffIds = [...new Set(auditRows.map(row => row.changed_by).filter(Boolean))];
         let staffNames = {};
@@ -358,18 +364,57 @@ export default function App() {
           if (staffError) setMessage(staffError.message);
           else staffNames = Object.fromEntries((staffProfiles || []).map(person => [person.id, person.full_name]));
         }
+
         setAudit(auditRows.map(row => ({ ...row, staff_name: staffNames[row.changed_by] || 'Unknown staff' })));
+
         if (t.error) setMessage(t.error.message);
         if (a.error) setMessage(a.error.message);
+        if (removal.error) setMessage(`Branch removal history: ${removal.error.message}`);
       } else {
         const { data, error } = await supabase.from('branch_sales_targets')
           .select('*,branches(name,location,supervisor_name)').order('target_month', { ascending: false });
         setTargets(data || []);
         setAudit([]);
+        setBranchRemovalAudit([]);
         if (error) setMessage(error.message);
       }
     } catch (e) {
       setMessage(`Could not load records: ${e.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeBranchLocation(branch) {
+    if (!isManager || !branch?.id) return;
+
+    const confirmed = window.confirm(
+      `IMPORTANT: You are about to remove this Branch Supervisor and Branch Location.\n\n` +
+      `Branch: ${branch.name}\n` +
+      `Location: ${locationText(branch.location)}\n` +
+      `Supervisor: ${supervisorText(branch.supervisor_name)}\n\n` +
+      `The supervisor will lose access to the assigned Branch Location. ` +
+      `The Branch Location will be deactivated and hidden from active locations.\n\n` +
+      `Historical purchases, sales records, reports, targets and audit records will be preserved.\n\n` +
+      `Do you want to continue?`
+    );
+
+    if (!confirmed) return;
+
+    setBusy(true);
+    setMessage('');
+
+    try {
+      const { data, error } = await supabase.rpc('remove_branch_location', {
+        p_branch_id: branch.id
+      });
+
+      if (error) throw error;
+
+      setMessage(data?.message || 'Branch Supervisor and Branch Location deactivated. Historical records preserved.');
+      await loadAll();
+    } catch (error) {
+      setMessage(`Removal failed: ${error.message}`);
     } finally {
       setBusy(false);
     }
@@ -894,8 +939,25 @@ export default function App() {
           <label>Branch Location<input value={branchForm.location} onChange={e => setBranchForm({ ...branchForm, location: e.target.value })} /></label>
           <button disabled={busy}>Save Branch Location</button>
         </form>}
-        <section className="card"><h2>Saved Branch Locations</h2>
-          {visibleBranches.map(b => <div className="line" key={b.id}><BranchDetails branch={b} /></div>)}
+        <section className="card">
+          <h2>Saved Branch Locations</h2>
+          {visibleBranches.map(b => <div className="line" key={b.id}>
+            <BranchDetails branch={b} />
+            {isManager && b.supervisor_name?.trim() && <div style={{ marginTop: 12 }}>
+              <button
+                type="button"
+                className="light"
+                disabled={busy}
+                onClick={() => removeBranchLocation(b)}
+              >
+                Remove Supervisor &amp; Location
+              </button>
+            </div>}
+          </div>)}
+          {!visibleBranches.length && <p>No active Branch Locations available.</p>}
+          {isManager && <p style={{ marginTop: 16, fontSize: 12, opacity: 0.8 }}>
+            Removing a Branch Location deactivates its assigned supervisor and preserves historical company records.
+          </p>}
         </section>
       </div>}
 
@@ -991,28 +1053,53 @@ export default function App() {
         </section>
       </div>}
 
-      {tab === 'Audit Trail' && isManager && <section className="card">
-        <h2>Purchase Audit History</h2>
-        <p>Audit records are generated automatically when purchases are created, edited or deleted.</p>
-        {audit.length ? <div className="audit-list" style={{ display: 'grid', gap: 16 }}>
-          {audit.map(a => <div className="card audit-entry" key={a.id} style={{ padding: 16, border: '1px solid #b99a50', borderRadius: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-              <h3 style={{ margin: 0 }}>Purchase Record</h3><strong>{a.action}</strong>
-            </div>
-            <hr />
-            <p><strong>When:</strong><br />{new Date(a.changed_at).toLocaleString()}</p>
-            <p><strong>Branch Location:</strong><br />{branches.find(b => String(b.id) === String(a.branch_id))?.location || 'Location unavailable'}</p>
-            <p><strong>Changed by:</strong><br />{a.staff_name || 'Unknown staff'}</p>
-            <p><strong>Purchase ID:</strong><br /><span style={{ overflowWrap: 'anywhere', fontSize: 12 }}>{a.purchase_id}</span></p>
-            <details><summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>View Before / After Details</summary>
-              <div style={{ marginTop: 12 }}>
-                <strong>Before</strong><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{a.old_data ? JSON.stringify(a.old_data, null, 2) : '—'}</pre>
-                <hr /><strong>After</strong><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{a.new_data ? JSON.stringify(a.new_data, null, 2) : '—'}</pre>
+      {tab === 'Audit Trail' && isManager && <>
+        <section className="card">
+          <h2>Purchase Audit History</h2>
+          <p>Audit records are generated automatically when purchases are created, edited or deleted.</p>
+          {audit.length ? <div className="audit-list" style={{ display: 'grid', gap: 16 }}>
+            {audit.map(a => <div className="card audit-entry" key={a.id} style={{ padding: 16, border: '1px solid #b99a50', borderRadius: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <h3 style={{ margin: 0 }}>Purchase Record</h3><strong>{a.action}</strong>
               </div>
-            </details>
-          </div>)}
-        </div> : <p>No audit entries available.</p>}
-      </section>}
+              <hr />
+              <p><strong>When:</strong><br />{new Date(a.changed_at).toLocaleString()}</p>
+              <p><strong>Branch Location:</strong><br />{branches.find(b => String(b.id) === String(a.branch_id))?.location || 'Location unavailable'}</p>
+              <p><strong>Changed by:</strong><br />{a.staff_name || 'Unknown staff'}</p>
+              <p><strong>Purchase ID:</strong><br /><span style={{ overflowWrap: 'anywhere', fontSize: 12 }}>{a.purchase_id}</span></p>
+              <details><summary style={{ cursor: 'pointer', fontWeight: 'bold' }}>View Before / After Details</summary>
+                <div style={{ marginTop: 12 }}>
+                  <strong>Before</strong><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{a.old_data ? JSON.stringify(a.old_data, null, 2) : '—'}</pre>
+                  <hr /><strong>After</strong><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 12 }}>{a.new_data ? JSON.stringify(a.new_data, null, 2) : '—'}</pre>
+                </div>
+              </details>
+            </div>)}
+          </div> : <p>No purchase audit entries available.</p>}
+        </section>
+
+        <section className="card" style={{ marginTop: 20 }}>
+          <h2>Branch Removal History</h2>
+          <p>Records of Branch Supervisors and Branch Locations deactivated by Administrator or Management. These records are retained for company reference.</p>
+          {branchRemovalAudit.length ? <div className="audit-list" style={{ display: 'grid', gap: 16 }}>
+            {branchRemovalAudit.map(a => <div className="card audit-entry" key={a.id} style={{ padding: 16, border: '1px solid #b99a50', borderRadius: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <h3 style={{ margin: 0 }}>Branch Location Deactivation</h3>
+                <strong>{a.action}</strong>
+              </div>
+              <hr />
+              <p><strong>Date and time:</strong><br />{new Date(a.created_at).toLocaleString()}</p>
+              <p><strong>Supervisor:</strong><br />{a.supervisor_name || 'Name unavailable'}</p>
+              <p><strong>Supervisor email:</strong><br />{a.supervisor_email || 'Not recorded'}</p>
+              <p><strong>Branch:</strong><br />{a.branch_name || 'Name unavailable'}</p>
+              <p><strong>Branch Location:</strong><br />{locationText(a.branch_location)}</p>
+              <p><strong>Action performed by:</strong><br />{a.performed_by_role === 'admin' ? 'Administrator' : a.performed_by_role === 'management' ? 'Management' : a.performed_by_role || 'Unknown role'}</p>
+              <p><strong>Recorded actor ID:</strong><br /><span style={{ overflowWrap: 'anywhere', fontSize: 12 }}>{a.performed_by || 'Not recorded'}</span></p>
+              <p><strong>Supervisor account ID:</strong><br /><span style={{ overflowWrap: 'anywhere', fontSize: 12 }}>{a.supervisor_id || 'Not recorded'}</span></p>
+              <p><strong>Branch record ID:</strong><br /><span style={{ overflowWrap: 'anywhere', fontSize: 12 }}>{a.branch_id || 'Not recorded'}</span></p>
+            </div>)}
+          </div> : <p>No Branch Supervisor or Branch Location removal records available.</p>}
+        </section>
+      </>}
 
       {tab === 'Approvals' && isAdmin && <section className="card">
         <h2>Branch Supervisor Applications</h2>
