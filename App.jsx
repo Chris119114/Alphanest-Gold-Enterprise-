@@ -1107,94 +1107,128 @@ export default function App() {
           {(() => {
             const chartData = Array.from({ length: 6 }, (_, i) => {
               const date = new Date();
-              date.setDate(1);
-              date.setMonth(date.getMonth() - (5 - i));
 
-              const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+{tab === 'Dashboard' && <>
+  <section className="dashboard-welcome">
+    <div>
+      <span className="eyebrow">ALPHA NEST GOLD ENTERPRISE</span>
+      <h2>Executive Overview</h2>
+      <p>Company performance and business intelligence</p>
+    </div>
+    <div className="dashboard-date">
+      <span>REPORTING PERIOD</span>
+      <strong>{monthName(currentMonth)}</strong>
+    </div>
+  </section>
 
-              const total = rows
-                .filter(r => r.purchase_date?.slice(0, 7) === key)
-                .reduce((sum, r) => sum + Number(r.sales_amount || 0), 0);
+  <section className="card analytics-card">
+    <div className="analytics-heading">
+      <div>
+        <span className="eyebrow">MONTHLY LEADERSHIP</span>
+        <h2>Branch Location Champions 🏆</h2>
+        <p>Top-performing locations this month</p>
+      </div>
+      <span className="chart-period">MONTHLY</span>
+    </div>
 
-              return {
-                key,
-                label: date.toLocaleDateString('en', { month: 'short' }),
-                total
-              };
-            });
-
-            const maxSales = Math.max(...chartData.map(item => item.total), 1);
-
-            return (
-              <div style={{
-                display: 'flex',
-                alignItems: 'flex-end',
-                justifyContent: 'space-around',
-                gap: 8,
-                minHeight: 220,
-                padding: '20px 4px 4px'
-              }}>
-                {chartData.map(item => (
-                  <div key={item.key} style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
-                    <div style={{ fontSize: 11, overflowWrap: 'anywhere', marginBottom: 6 }}>
-                      {cash(item.total)}
-                    </div>
-
-                    <div style={{
-                      height: 150,
-                      display: 'flex',
-                      alignItems: 'flex-end',
-                      justifyContent: 'center'
-                    }}>
-                      <div
-                        title={`${item.label}: ${cash(item.total)}`}
-                        style={{
-                          width: '65%',
-                          maxWidth: 48,
-                          height: `${item.total > 0 ? Math.max(5, (item.total / maxSales) * 140) : 3}px`,
-                          background: 'linear-gradient(180deg, #e7c66c, #a77b20)',
-                          borderRadius: '7px 7px 2px 2px'
-                        }}
-                      />
-                    </div>
-
-                    <strong style={{ display: 'block', fontSize: 12, marginTop: 8 }}>
-                      {item.label}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
-        </section>
-
-        <section className="card">
-          <h2>Monthly Branch Location Targets — {monthName(currentMonth)}</h2>
-
-          {targetRows.length ? targetRows.map(t => (
-            <div className="line" key={t.id}>
-              <div>
-                <BranchDetails branch={t.branches} />
-                <small>Target: {cash(t.target_amount)} · Achieved: {cash(t.sales)} · {t.percent.toFixed(1)}%</small>
-
-                <div style={{ height: 9, background: '#eee', borderRadius: 8, marginTop: 6 }}>
-                  <div style={{
-                    height: 9,
-                    width: `${Math.min(100, t.percent)}%`,
-                    background: '#c69a36',
-                    borderRadius: 8
-                  }} />
-                </div>
-              </div>
+    {leaderboardLoading ? (
+      <p>Calculating monthly champions...</p>
+    ) : leaderboardItems.length ? (
+      <div className="champion-grid">
+        {[...leaderboardItems]
+          .sort((a, b) =>
+            Number(b.total_sales || 0) -
+            Number(a.total_sales || 0)
+          )
+          .slice(0, 3)
+          .map((item, index) => (
+            <div className={`champion-card champion-${index + 1}`}
+              key={item.branch_id}>
+              <span className="champion-medal">
+                {['🥇', '🥈', '🥉'][index]}
+              </span>
+              <small>
+                {['FIRST PLACE', 'SECOND PLACE', 'THIRD PLACE'][index]}
+              </small>
+              <strong>{item.location || item.branch_name}</strong>
+              <h3>{cash(item.total_sales)}</h3>
+              <span>
+                {Number(item.transactions || 0)} transactions
+              </span>
             </div>
-          )) : <p>No targets set for this month.</p>}
-        </section>
+          ))}
+      </div>
+    ) : (
+      <p>No monthly champions available yet.</p>
+    )}
+  </section>
 
-        <section className="card">
-          <h2>Recent purchases</h2>
-          <PurchaseTable rows={rows.slice(0, 10)} canManage={false} />
-        </section>
-      </>}
+  <div className="stats">
+    <Stat
+      label="Active Branch Locations"
+      value={branches.filter(b => b.active).length}
+      icon="🏢"
+      note="Currently active locations"
+    />
+    <Stat
+      label="Purchase Entries"
+      value={rows.length}
+      icon="📋"
+      note="Records available to your account"
+    />
+    <Stat
+      label="All-Time Sales"
+      value={cash(rows.reduce(
+        (s, r) => s + Number(r.sales_amount || 0), 0
+      ))}
+      icon="💰"
+      note="Total recorded sales"
+    />
+    <Stat
+      label="This Month's Sales"
+      value={cash(rows.filter(
+        r => r.purchase_date?.slice(0, 7) === currentMonth
+      ).reduce(
+        (s, r) => s + Number(r.sales_amount || 0), 0
+      ))}
+      icon="📈"
+      note="Current month performance"
+    />
+    <Stat
+      label="Business Pounds"
+      value={pounds(rows.reduce(
+        (s, r) => s + toBusinessPounds(r.gold_weight, r.weight_unit), 0
+      ))}
+      icon="⚖️"
+      note="All-time converted gold weight"
+    />
+  </div>
+
+  <div className="analytics-layout">
+    <SalesTrendChart rows={rows} />
+    <BranchAnalytics
+      items={leaderboardItems}
+      loading={leaderboardLoading}
+    />
+  </div>
+
+  <TargetProgress
+    targets={targetRows}
+    title={`Monthly Targets — ${monthName(currentMonth)}`}
+  />
+
+  <section className="card analytics-card">
+    <div className="analytics-heading">
+      <div>
+        <span className="eyebrow">LATEST ACTIVITY</span>
+        <h2>Recent Purchases</h2>
+        <p>Latest purchase records available to your account</p>
+      </div>
+    </div>
+    <PurchaseTable rows={rows.slice(0, 10)} canManage={false} />
+  </section>
+</>}
+
 
       {tab === 'Branches' && <div className="columns">
         {isAdmin && <form className="card form" onSubmit={addBranch}>
