@@ -101,6 +101,7 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('Dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
