@@ -602,3 +602,15 @@ pre {
     gap: 12px;
   }
 }
+
+.mobile-close {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-close {
+    display: block;
+    align-self: flex-end;
+    margin-bottom: 10px;
+  }
+}
