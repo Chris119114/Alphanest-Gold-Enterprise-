@@ -100,19 +100,19 @@ jobs:
 
                     (res / "values").mkdir(parents=True, exist_ok=True)
 
-          duplicate_file = res / "values/ic_launcher_background.xml"
-          if duplicate_file.exists():
-              duplicate_file.unlink()
+duplicate_file = res / "values/ic_launcher_background.xml"
+if duplicate_file.exists():
+    duplicate_file.unlink()
 
-          colors_file = res / "values/colors.xml"
-          if colors_file.exists():
-              colors_file.unlink()
+colors_file = res / "values/colors.xml"
+if colors_file.exists():
+    colors_file.unlink()
 
-          colors_file.write_text(
-              '<?xml version="1.0" encoding="utf-8"?>'
-              '<resources><color name="ic_launcher_background">'
-              '#101B33</color></resources>'
-          )
+colors_file.write_text(
+    '<?xml version="1.0" encoding="utf-8"?>'
+    '<resources><color name="ic_launcher_background">'
+    '#101B33</color></resources>'
+)
 
           xml = '''<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
