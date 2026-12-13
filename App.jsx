@@ -468,7 +468,18 @@ async function submitGoogleSupervisorRequest(e) {
       <div className="gold">◆</div><h1>Alpha Nest Gold Enterprise</h1><p>Management system sign in</p>
       <label>Email<input type="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
       <label>Password<input type="password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
-      <button disabled={busy}>{busy ? 'Please wait...' : 'Sign in'}</button><p>{message}</p>
+      <button disabled={busy}>{busy ? 'Please wait...' : 'Sign in'}</button>
+
+<button
+  type="button"
+  className="light"
+  disabled={busy}
+  onClick={loginWithGoogle}
+>
+  Continue with Google
+</button>
+
+<p>{message}</p>
       <button type="button" className="light" onClick={() => { setMode('register'); loadSignupBranches(); setMessage(''); }}>Register as supervisor</button>
     </form> : <form className="card form" onSubmit={registerSupervisor}>
       <h1>Supervisor Registration</h1><p>Your application requires administrator approval.</p>
