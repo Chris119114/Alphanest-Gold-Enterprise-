@@ -235,7 +235,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState('Dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [mode, setMode] = useState('login');
+  const [mode, setMode] = useState('welcome');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
@@ -717,15 +717,63 @@ export default function App() {
   if (!session) return <main
   className="center"
   style={{
-    minHeight: '100vh',
-    backgroundImage: `linear-gradient(rgba(10, 16, 29, 0.52), rgba(10, 16, 29, 0.72)), url("${loginBackground}")`,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center',
-    backgroundRepeat: 'no-repeat',
-    padding: '24px'
-  }}
+  minHeight: '100vh',
+  background: '#101B33',
+  padding: '24px'
+}}
 >
-    {mode === 'login' ? <form className="card form" onSubmit={login}>
+    {mode === 'welcome' ? (
+  <section style={{
+    position: 'relative',
+    width: '100%',
+    maxWidth: '440px',
+    height: 'calc(100vh - 48px)',
+    minHeight: '550px',
+    margin: 'auto',
+    borderRadius: '22px',
+    overflow: 'hidden',
+    background: '#101B33',
+    border: '1px solid #C9A64B',
+    boxShadow: '0 15px 45px rgba(0,0,0,0.35)'
+  }}>
+    <img
+      src={loginBackground}
+      alt="Alpha Nest Gold Enterprise"
+      style={{
+        width: '100%',
+        height: '100%',
+        objectFit: 'contain',
+        display: 'block'
+      }}
+    />
+
+    <div style={{
+      position: 'absolute',
+      bottom: '6%',
+      left: '7%',
+      right: '7%',
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '13px'
+    }}>
+      <button type="button" onClick={() => setMode('login')}>
+        LOGIN
+      </button>
+
+      <button type="button" onClick={() => {
+  setMode('register');
+  loadSignupBranches();
+  setMessage('');
+}}>
+  SUPERVISOR REGISTER
+</button>
+
+      <button type="button" onClick={() => setMode('admin-register')}>
+        ADMINISTRATOR ACCESS
+      </button>
+    </div>
+  </section>
+) : mode === 'login' ? <form className="card form" onSubmit={login}>
       <div className="gold">◆</div>
       <h1>Alpha Nest Gold Enterprise</h1>
       <p>Management system sign in</p>
@@ -734,6 +782,16 @@ export default function App() {
       <button disabled={busy}>{busy ? 'Please wait...' : 'Sign in'}</button>
       <button type="button" className="light" disabled={busy} onClick={loginWithGoogle}>Continue with Google</button>
       <p>{message}</p>
+  <button
+  type="button"
+  className="light"
+  onClick={() => {
+    setMode('welcome');
+    setMessage('');
+  }}
+>
+  Back to Welcome
+</button>
       <button type="button" className="light" onClick={() => {
         setMode('register');
         loadSignupBranches();
@@ -750,7 +808,7 @@ export default function App() {
       <label>Confirm password<input type="password" required minLength={6} autoComplete="new-password" value={adminRegistration.confirm_password} onChange={e => setAdminRegistration({ ...adminRegistration, confirm_password: e.target.value })} /></label>
       <button disabled={busy}>{busy ? 'Please wait...' : 'Send confirmation email'}</button>
       <p>{message}</p>
-      <button type="button" className="light" onClick={() => setMode('login')}>Back to sign in</button>
+      <button type="button" className="light" onClick={() => setMode('welcome')}>Back to welcome</button>
     </form> : <form className="card form" onSubmit={registerSupervisor}>
       <h1>Supervisor Registration</h1>
       <p>Your application requires administrator approval.</p>
@@ -775,8 +833,7 @@ export default function App() {
         <label>Requested Branch location<input required value={registration.requested_location} onChange={e => setRegistration({ ...registration, requested_location: e.target.value })} /></label>
       </>}
       <button disabled={busy}>Submit registration</button>
-      <p>{message}</p>
-      <button type="button" className="light" onClick={() => setMode('login')}>Back to sign in</button>
+      <p>{message}</p>onClick={() => setMode('welcome')}>Back to welcome</button>
     </form>}
   </main>;
 
