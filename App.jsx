@@ -736,7 +736,6 @@ export default function App() {
     overflow: 'hidden',
     borderRadius: '25px',
     background: 'linear-gradient(155deg, #102C68 0%, #071735 65%, #030D22 100%)',
-    border: '1px solid #C9A64B',
     boxShadow: '0 15px 45px rgba(0,0,0,0.4)',
     display: 'flex',
     flexDirection: 'column',
