@@ -744,14 +744,14 @@ export default function App() {
   }}>
 
     <div style={{
-      position: 'absolute',
-      width: '330px',
-      height: '330px',
-      border: '2px solid rgba(201,166,75,0.28)',
-      borderRadius: '50%',
-      bottom: '-220px',
-      right: '-100px'
-    }} />
+  position: 'absolute',
+  width: '250px',
+  height: '250px',
+  border: '2px solid rgba(201,166,75,0.18)',
+  borderRadius: '50%',
+  bottom: '-175px',
+  left: '-100px'
+  }} />
 
     <div style={{
       position: 'absolute',
