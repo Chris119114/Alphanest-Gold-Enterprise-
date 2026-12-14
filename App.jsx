@@ -722,55 +722,143 @@ export default function App() {
   padding: '24px'
 }}
 >
-    {mode === 'welcome' ? (
+    
+{mode === 'welcome' ? (
   <section style={{
     position: 'relative',
     width: '100%',
     maxWidth: '440px',
-    height: 'calc(100vh - 48px)',
-    minHeight: '550px',
+    height: 'calc(100dvh - 32px)',
+    minHeight: '560px',
     margin: 'auto',
-    borderRadius: '22px',
+    padding: '25px 22px',
+    boxSizing: 'border-box',
     overflow: 'hidden',
-    background: '#101B33',
+    borderRadius: '25px',
+    background: 'linear-gradient(155deg, #102C68 0%, #071735 65%, #030D22 100%)',
     border: '1px solid #C9A64B',
-    boxShadow: '0 15px 45px rgba(0,0,0,0.35)'
+    boxShadow: '0 15px 45px rgba(0,0,0,0.4)',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'space-between'
   }}>
-    <img
-      src={loginBackground}
-      alt="Alpha Nest Gold Enterprise"
-      style={{
-        width: '100%',
-        height: '100%',
-        objectFit: 'contain',
-        display: 'block'
-      }}
-    />
 
     <div style={{
       position: 'absolute',
-      bottom: '6%',
-      left: '7%',
-      right: '7%',
+      width: '330px',
+      height: '330px',
+      border: '2px solid rgba(201,166,75,0.28)',
+      borderRadius: '50%',
+      bottom: '-220px',
+      right: '-100px'
+    }} />
+
+    <div style={{
+      position: 'absolute',
+      width: '250px',
+      height: '250px',
+      border: '2px solid rgba(201,166,75,0.18)',
+      borderRadius: '50%',
+      bottom: '-175px',
+      left: '-100px'
+    }} />
+
+    <div style={{
+      position: 'relative',
+      zIndex: 1,
+      width: '100%',
+      textAlign: 'center',
+      marginTop: '35px'
+    }}>
+      <img
+        src={loginBackground}
+        alt="Alpha Nest Gold Enterprise"
+        style={{
+          width: '100%',
+          maxWidth: '340px',
+          height: 'auto',
+          maxHeight: '340px',
+          objectFit: 'contain'
+        }}
+      />
+
+      <p style={{
+        color: '#E8C66B',
+        fontSize: '19px',
+        fontStyle: 'italic',
+        letterSpacing: '2px',
+        marginTop: '5px'
+      }}>
+        Growing Together
+      </p>
+    </div>
+
+    <div style={{
+      position: 'relative',
+      zIndex: 2,
+      width: '100%',
       display: 'flex',
       flexDirection: 'column',
-      gap: '13px'
+      gap: '16px',
+      marginBottom: '35px'
     }}>
-      <button type="button" onClick={() => setMode('login')}>
-        LOGIN
+
+      <button
+        type="button"
+        onClick={() => setMode('login')}
+        style={{
+          minHeight: '58px',
+          borderRadius: '35px',
+          background: 'linear-gradient(90deg,#E9C66A,#C49A38)',
+          color: '#071735',
+          border: '2px solid #F4D98A',
+          fontSize: '17px',
+          fontWeight: 'bold',
+          letterSpacing: '2px'
+        }}
+      >
+        ♙ LOGIN
       </button>
 
-      <button type="button" onClick={() => {
-  setMode('register');
-  loadSignupBranches();
-  setMessage('');
-}}>
-  SUPERVISOR REGISTER
-</button>
+      <button
+        type="button"
+        onClick={() => {
+          setMode('register');
+          loadSignupBranches();
+          setMessage('');
+        }}
+        style={{
+          minHeight: '58px',
+          borderRadius: '35px',
+          background: '#0A2048',
+          color: '#E8C66B',
+          border: '2px solid #C9A64B',
+          fontSize: '15px',
+          fontWeight: 'bold',
+          letterSpacing: '1px'
+        }}
+      >
+        SUPERVISOR REGISTER
+      </button>
 
-      <button type="button" onClick={() => setMode('admin-register')}>
+      <button
+        type="button"
+        onClick={() => setMode('admin-register')}
+        style={{
+          minHeight: '58px',
+          borderRadius: '35px',
+          background: '#0A2048',
+          color: '#E8C66B',
+          border: '2px solid #C9A64B',
+          fontSize: '15px',
+          fontWeight: 'bold',
+          letterSpacing: '1px'
+        }}
+      >
         ADMINISTRATOR ACCESS
       </button>
+
     </div>
   </section>
 ) : mode === 'login' ? <form className="card form" onSubmit={login}>
