@@ -744,26 +744,6 @@ export default function App() {
   }}>
 
     <div style={{
-  position: 'absolute',
-  width: '250px',
-  height: '250px',
-  border: '2px solid rgba(201,166,75,0.18)',
-  borderRadius: '50%',
-  bottom: '-175px',
-  left: '-100px'
-  }} />
-
-    <div style={{
-      position: 'absolute',
-      width: '250px',
-      height: '250px',
-      border: '2px solid rgba(201,166,75,0.18)',
-      borderRadius: '50%',
-      bottom: '-175px',
-      left: '-100px'
-    }} />
-
-    <div style={{
       position: 'relative',
       zIndex: 1,
       width: '100%',
