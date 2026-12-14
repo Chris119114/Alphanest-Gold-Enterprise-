@@ -51,9 +51,10 @@ jobs:
           from PIL import Image, ImageOps
           from pathlib import Path
 
-          source = Path("assets/file_00000000f92081f49fc4074087cf2703.png")
+          source = Path("assets/Your style symbol only.png")
+
           if not source.exists():
-              raise SystemExit("Alpha Nest logo file was not found.")
+              raise SystemExit("Symbol logo was not found.")
 
           logo = Image.open(source).convert("RGBA")
 
@@ -77,10 +78,16 @@ jobs:
                   method=Image.Resampling.LANCZOS
               )
 
-              canvas = Image.new("RGBA", (size, size), (16, 27, 51, 255))
+              canvas = Image.new(
+                  "RGBA",
+                  (size, size),
+                  (16, 27, 51, 255)
+              )
+
               canvas.alpha_composite(
                   icon,
-                  ((size - icon.width) // 2, (size - icon.height) // 2)
+                  ((size - icon.width) // 2,
+                   (size - icon.height) // 2)
               )
 
               canvas.save(folder / "ic_launcher.png")
@@ -99,7 +106,8 @@ jobs:
 
           foreground.alpha_composite(
               icon,
-              ((432 - icon.width) // 2, (432 - icon.height) // 2)
+              ((432 - icon.width) // 2,
+               (432 - icon.height) // 2)
           )
 
           foreground.save(
@@ -109,6 +117,7 @@ jobs:
           (res / "values").mkdir(parents=True, exist_ok=True)
 
           launcher_colors = res / "values/alpha_nest_launcher.xml"
+
           launcher_colors.write_text(
               '<?xml version="1.0" encoding="utf-8"?>'
               '<resources>'
@@ -127,7 +136,7 @@ jobs:
           (adaptive / "ic_launcher.xml").write_text(xml)
           (adaptive / "ic_launcher_round.xml").write_text(xml)
 
-          print("Alpha Nest Android icons generated successfully.")
+          print("Alpha Nest app icons generated successfully.")
           PY
 
       - name: Synchronize Android application
