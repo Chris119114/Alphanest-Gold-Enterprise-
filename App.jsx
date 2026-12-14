@@ -1,7 +1,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, configured } from './supabase';
-
+import loginBackground from './assets/Your style full logo.png';
 const today = new Date().toISOString().slice(0, 10);
 const currentMonth = today.slice(0, 7);
 const units = ['Carat (C.T.)', 'Grams', 'Ounces', 'Tola', 'Kilograms'];
@@ -714,7 +714,17 @@ export default function App() {
     <p>Connect Supabase using your Vercel environment variables.</p>
   </section></main>;
 
-  if (!session) return <main className="center">
+  if (!session) return <main
+  className="center"
+  style={{
+    minHeight: '100vh',
+    backgroundImage: `linear-gradient(rgba(10, 16, 29, 0.52), rgba(10, 16, 29, 0.72)), url("${loginBackground}")`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+    padding: '24px'
+  }}
+>
     {mode === 'login' ? <form className="card form" onSubmit={login}>
       <div className="gold">◆</div>
       <h1>Alpha Nest Gold Enterprise</h1>
