@@ -833,8 +833,21 @@ export default function App() {
         <label>Requested Branch location<input required value={registration.requested_location} onChange={e => setRegistration({ ...registration, requested_location: e.target.value })} /></label>
       </>}
       <button disabled={busy}>Submit registration</button>
-      <p>{message}</p>onClick={() => setMode('welcome')}>Back to welcome</button>
-    </form>}
+
+<p>{message}</p>
+
+<button
+  type="button"
+  className="light"
+  onClick={() => {
+    setMode('welcome');
+    setMessage('');
+  }}
+>
+  Back to Welcome
+</button>
+
+</form>}
   </main>;
 
   if (!profile) return <main className="center"><section className="card">
